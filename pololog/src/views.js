@@ -178,7 +178,7 @@ historie(){
 /* ---------- Kraft: Pläne / Übungen / Monatsplan ---------- */
 inhalte(){
   const tab=UI.kraftTab;
-  const seg=`<div class="seg">${[['plaene','Pläne'],['uebungen','Übungen'],['timer','Timer'],['monat','Monatsplan']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="ktab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const seg=`<div class="seg">${[['plaene','Pläne'],['uebungen','Übungsliste'],['timer','Timer'],['monat','Monatsplan']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="ktab" data-v="${k}">${l}</button>`).join('')}</div>`;
   let h='';
   if(tab==='plaene'){
     h=`<div class="sec"><h2>Meine Trainingspläne</h2><button class="btn sm" data-a="importPlan">Plan importieren</button></div>
@@ -187,7 +187,8 @@ inhalte(){
   } else if(tab==='uebungen'){
     const cats=[...new Set(S.exercises.map(e=>e.cat))];
     h=`<div class="row" style="margin-top:14px"><input id="exq" placeholder="Übung suchen … (${S.exercises.length})" value="${esc(UI.exq)}" data-in="exq"><button class="btn pri" data-a="editEx" data-id="">${ic('plus','sm')}Neu</button></div>
-     <div id="exlist">${cats.map(c=>`<div data-cat><div class="sec"><h2>${esc(c)}</h2></div><div class="card" style="padding:2px 14px">${S.exercises.filter(e=>e.cat===c).map(e=>`<button class="pick" data-a="editEx" data-id="${e.id}" data-name="${esc(e.name.toLowerCase())}"><span class="grow">${esc(e.name)}${e.orm?` <span class="tiny muted">1RM ${fnum(e.orm)} kg</span>`:''}</span><span class="tiny muted">${MODES[e.mode]}</span></button>`).join('')}</div></div>`).join('')}</div>`;
+     <p class="small muted" style="margin:10px 2px 0">Tipp auf eine Übung und trag dein Maximalgewicht ein. Es gilt dann in allen Plänen und Trainings.</p>
+     <div id="exlist">${cats.map(c=>`<div data-cat><div class="sec"><h2>${esc(c)}</h2></div><div class="card" style="padding:2px 14px">${S.exercises.filter(e=>e.cat===c).map(e=>`<button class="pick" data-a="editEx" data-id="${e.id}" data-name="${esc(e.name.toLowerCase())}"><span class="grow">${esc(e.name)}</span>${e.orm?`<b class="maxtag">Max ${fnum(e.orm)} kg</b>`:`<span class="tiny muted">${e.mode==='wr'?'Max eintragen':MODES[e.mode]}</span>`}</button>`).join('')}</div></div>`).join('')}</div>`;
   } else if(tab==='timer'){
     h=`<div class="sec"><h2>Intervall-Timer</h2></div>
      <p class="small muted" style="margin-top:-4px">Runden, Belastung und Pause frei einstellen, auch mit unterschiedlicher Pause nach jeder Übung.</p>
@@ -220,7 +221,7 @@ plan(id){
         ${it.mode==='t'?`<div><label>Sek.</label>${numinp(q+'/time',it.time)}</div>`:`<div><label>Wdh.</label>${numinp(q+'/reps',it.reps)}</div>`}
         ${it.mode==='wr'?`<div><label>kg</label>${numinp(q+'/weight',it.weight)}</div>`:`<div><label>Modus</label><select data-bind="${q}/mode" data-rr>${Object.keys(MODES).map(m=>`<option value="${m}" ${it.mode===m?'selected':''}>${m==='wr'?'kg+Wdh':m==='r'?'Wdh':'Zeit'}</option>`).join('')}</select></div>`}
         <div><label>Pause s</label>${numinp(q+'/rest',it.rest)}</div></div>
-       <div class="planrow" style="grid-template-columns:1fr 2fr 2fr">${it.mode==='wr'?`<div><label>% 1RM</label>${numinp(q+'/pct',it.pct)}</div>`:'<div></div>'}<div><label>Block / Supersatz</label>${inp(q+'/block',it.block,'style="text-align:left"')}</div><div><label>Hinweis</label>${inp(q+'/note',it.note,'style="text-align:left"')}</div></div></div>`; }).join('')||`<div class="empty">Füge Übungen aus der Bibliothek hinzu.</div>`}
+       <div class="planrow" style="grid-template-columns:1fr 1.1fr 1.6fr 1.6fr">${it.mode==='wr'?`<div><label>% vom Max</label>${numinp(q+'/pct',it.pct)}</div><div><label>Mein Max kg</label>${numinp('exercises/'+it.exId+'/orm',(exById(it.exId)||{}).orm,'data-orm')}</div>`:'<div></div><div></div>'}<div><label>Block / Supersatz</label>${inp(q+'/block',it.block,'style="text-align:left"')}</div><div><label>Hinweis</label>${inp(q+'/note',it.note,'style="text-align:left"')}</div></div></div>`; }).join('')||`<div class="empty">Füge Übungen aus der Bibliothek hinzu.</div>`}
    <button class="btn block" style="margin-top:10px" data-a="pickEx" data-target="plan:${p.id}">${ic('plus','sm')}Übung hinzufügen</button>`;
 },
 timer(id){
@@ -255,15 +256,15 @@ feedback(ws){
 },
 rechner(){
   const c=calcGet(), b='settings/calc', neu=c.level==='neu', sp=neu?50:60;
-  const rows=CALC.map(([n,de])=>{ const ex=S.exercises.find(e=>e.name===n); if(!ex) return ''; const v=c.vals[ex.id]||{}, m=est1rm(v);
+  const rows=CALC.map(([n,de])=>{ const ex=S.exercises.find(e=>e.name===n); if(!ex) return ''; const v=c.vals[ex.id]||{}, m=ex.orm||est1rm(v);
     return `<div class="card calc"><b>${esc(de)}</b>
      <div class="grid g2" style="margin-top:8px"><div class="unit"><input data-bind="${b}/vals/${ex.id}/w" data-num data-rr inputmode="decimal" value="${esc(fnum(v.w))}" placeholder="Gewicht" aria-label="Gewicht ${esc(de)}"><span>kg</span></div>
       <div class="unit"><input data-bind="${b}/vals/${ex.id}/r" data-num data-rr inputmode="numeric" value="${esc(fnum(v.r))}" placeholder="${neu?'10':'1'}" aria-label="Wiederholungen ${esc(de)}"><span>Wdh</span></div></div>
-     ${m?`<div class="cres"><span>Maximalkraft etwa</span><b>${fnum(m)} kg</b></div>
+     ${m?`<div class="cres"><span>Maximalgewicht${est1rm(v)===m?' (geschätzt)':''}</span><div class="unit" style="width:124px"><input data-bind="exercises/${ex.id}/orm" data-num data-rr inputmode="decimal" value="${esc(fnum(m))}" aria-label="Maximalgewicht ${esc(de)}"><span>kg</span></div></div>
       <div class="cpct">${[50,60,70,80,85,90].map(q=>`<div class="${q===sp?'on':''}"><small>${q} %</small>${fnum(pctWeight(m,q))}</div>`).join('')}</div>`:`<div class="tiny muted" style="margin-top:6px">Noch kein Wert. Ohne Wert trägst du das Gewicht später im Training selbst ein.</div>`}</div>`; }).join('');
   const days=c.perWeek==3?'Montag, Mittwoch, Freitag':'Montag und Donnerstag';
   return `<div class="row" style="margin-bottom:6px"><a class="iconbtn" href="#/kraft" data-a="back" aria-label="Zurück">${ic('back')}</a><h1 class="grow" style="font-size:1.9rem">Kraftrechner</h1></div>
-   <p class="muted" style="margin:0 0 12px">Trag ein, was du schaffst. Daraus schätzt die App deine Maximalkraft, rechnet deine Trainingsgewichte aus und legt dir den Grundlagenplan in den Kalender.</p>
+   <p class="muted" style="margin:0 0 12px">Trag ein, was du schaffst. Daraus schätzt die App dein Maximalgewicht und rechnet deine Trainingsgewichte aus. Der Wert gilt danach für die Übung in allen Plänen.</p>
    <div class="sec" style="margin-top:8px"><h2>1. Wo stehst du?</h2></div>
    <div class="seg">${[['neu','Neu im Kraftraum'],['erfahren','Schon Erfahrung']].map(([k,l])=>`<button class="${c.level===k?'on':''}" data-a="calcSet" data-k="level" data-v="${k}">${l}</button>`).join('')}</div>
    <p class="small" style="margin:10px 2px 0">${neu?'Einen Maximaltest brauchst du nicht. Nimm ein Gewicht, das du ungefähr 10-mal sauber schaffst, und trag beides ein. Lass dir Übungen, die du nicht kennst, erst zeigen. Dein Plan startet leicht, bei 50 %.':'Trag dein bestes Ergebnis ein. Das kann dein Maximum sein (1 Wiederholung) oder ein schweres Gewicht mit der Zahl an Wiederholungen, die du geschafft hast. Dein Plan startet bei 60 %.'}</p>
@@ -281,13 +282,13 @@ normen(){
   const n=normGet(), b='settings/norm', g=n.group, c=(S.settings.calc||{}).vals||{};
   const fromCalc=name=>{ const ex=S.exercises.find(e=>e.name===name); return ex?(est1rm(c[ex.id])||ex.orm||null):null; };
   let hit=0, cnt=0;
-  const cards=NORMS.map(N=>{ const [mn,zl]=N.v[g], own=n[N.k], val=own??(N.ex?fromCalc(N.ex):null), auto=own==null&&val!=null;
+  const cards=NORMS.map(N=>{ const [mn,zl]=N.v[g], nex=N.ex&&S.exercises.find(e=>e.name===N.ex), own=nex?(nex.orm||null):n[N.k], val=own, auto=false;
     const need=x=>N.rel?(n.bw?Math.ceil(x*n.bw/2.5)*2.5:null):x, nMin=need(mn), nZiel=need(zl), ok=val!=null&&nMin!=null;
     const lvl=!ok?-1:val>=nZiel?2:val>=nMin?1:0; if(ok){ cnt++; if(lvl>=1) hit++; }
     const max=nZiel?nZiel*1.2:1, pos=x=>Math.min(100,x/max*100).toFixed(1), unit=N.rel?'kg':'Wdh.';
     const txt=lvl===2?'Zielvorgabe erreicht':lvl===1?`Mindestnorm erreicht. Bis zur Zielvorgabe fehlen ${fnum(nZiel-val)} ${unit}`:lvl===0?`Noch ${fnum(nMin-val)} ${unit} bis zur Mindestnorm`:N.rel&&!n.bw?'Trag oben dein Körpergewicht ein':'Trag deinen Wert ein';
     return `<div class="card norm l${lvl}"><div class="row"><div class="grow"><b>${N.t}</b><div class="small muted">${N.rel?`Mindestnorm ${fnum(mn)} · Ziel ${fnum(zl)} kg pro kg`:`Mindestnorm ${mn} · Ziel ${zl} Wdh.`}</div></div>
-      <div class="unit"><input data-bind="${b}/${N.k}" data-num data-rr inputmode="decimal" value="${esc(fnum(own))}" placeholder="${auto?esc(fnum(val)):'–'}" aria-label="${N.t}"><span>${unit}</span></div></div>
+      <div class="unit"><input data-bind="${nex?'exercises/'+nex.id+'/orm':b+'/'+N.k}" data-num data-rr inputmode="decimal" value="${esc(fnum(own))}" placeholder="${auto?esc(fnum(val)):'–'}" aria-label="${N.t}"><span>${unit}</span></div></div>
      ${nMin!=null?`<div class="nbar"><i style="width:${ok?pos(val):0}%"></i><span class="mk" style="left:${pos(nMin)}%"><em>${fnum(nMin)}</em></span><span class="mk z" style="left:${pos(nZiel)}%"><em>${fnum(nZiel)}</em></span></div>`:''}
      <div class="nstat">${lvl>=1?ic('check','sm'):''}<span>${txt}</span></div>
      ${auto?`<div class="tiny muted">Wert aus dem Kraftrechner übernommen (geschätzt). Trag hier deinen echten Bestwert ein, wenn du ihn kennst.</div>`:''}</div>`; }).join('');
@@ -297,7 +298,7 @@ normen(){
    <div class="card" style="margin-top:10px"><div class="row"><b class="grow">Mein Körpergewicht</b><div class="unit" style="position:relative;width:118px"><input data-bind="${b}/bw" data-num data-rr inputmode="decimal" value="${esc(fnum(n.bw))}" placeholder="–" style="text-align:center;font-weight:700;padding-right:2.2rem" aria-label="Körpergewicht"><span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.74rem;color:var(--muted)">kg</span></div></div></div>
    ${cnt?`<div class="nsum ${hit>=3?'ok':''}"><b>${hit} von 4</b><span>Mindestnormen erreicht${hit>=3?'. Damit ist die Voraussetzung für eine Nominierung erfüllt.':'. Für eine Nominierung braucht es 3.'}</span></div>`:''}
    ${cards}
-   <p class="tiny muted" style="margin-top:14px">Bankdrücken und Bankziehen zählen als Maximalgewicht für eine saubere Wiederholung, geteilt durch dein Körpergewicht. Die Zielgewichte sind auf 2,5 kg aufgerundet. Die Normen gelten bis November 2027 als Orientierung und geben keinen Anspruch auf eine Nominierung. Bist du noch am Anfang, nimm sie als Fernziel.</p>
+   <p class="tiny muted" style="margin-top:14px">Bankdrücken und Bankziehen zählen als Maximalgewicht für eine saubere Wiederholung, geteilt durch dein Körpergewicht. Es ist derselbe Wert wie in der Übungsliste und im Kraftrechner: Änderst du ihn hier, ändert er sich überall. Die Zielgewichte sind auf 2,5 kg aufgerundet. Die Normen gelten bis November 2027 als Orientierung und geben keinen Anspruch auf eine Nominierung. Bist du noch am Anfang, nimm sie als Fernziel.</p>
    <a class="btn block" style="margin-top:10px" href="#/rechner">${ic('chart','sm')}Zum Kraftrechner</a>`;
 },
 wissen(){
@@ -450,7 +451,7 @@ const rpeText=n=>['','sehr leicht','leicht','locker','moderat','etwas anstrengen
 function exCard(e,it,i){
   const p=`entries/${e.id}/items/${it.id}`; const lp=lastPerf(it.exId,e); const ex=exById(it.exId); const tg=it.target||{};
   const all=it.sets.length&&it.sets.every(s=>s.done);
-  const phW = tg.weight ?? (tg.pct&&ex&&ex.orm?pctWeight(ex.orm,tg.pct):null);
+  const phW = tg.weight ?? (tg.pct&&ex&&ex.orm?pctWeight(ex.orm,tg.pct)+(tg.add||0):null);
   const prev=e.items[i-1]; const hd=it.block&&(!prev||prev.block!==it.block)?`<div class="blockhd">${esc(it.block)}</div>`:'';
   if(all&&!UI.openEx[it.id]) return hd+`<button class="ex done exmini" data-a="openEx" data-it="${it.id}"><span class="num">${ic('check','sm')}</span><span class="grow"><b>${esc(it.name)}</b><span class="tiny muted">${esc(it.sets.map(x=>fset(x,it.mode)).join(' | '))}</span></span>${ic('down','sm')}</button>`;
   return hd+`<div class="ex ${all?'done':''}"><div class="row"><span class="num">${all?ic('check','sm'):i+1}</span><div class="grow"><b>${esc(it.name)}</b><div class="tiny muted">${esc(ftarget(it))}</div></div>
@@ -458,11 +459,11 @@ function exCard(e,it,i){
    ${exImg(it.name)}
    ${tg.note?`<div class="hint">${esc(tg.note)}</div>`:''}
    ${exTips(ex)}
-   ${ex&&it.mode==='wr'&&(tg.scheme||tg.pct)?`<div class="orm"><label for="orm-${it.id}">Mein 100 % Gewicht (Maximalkraft)</label><div class="unit"><input id="orm-${it.id}" data-bind="exercises/${ex.id}/orm" data-num data-orm inputmode="decimal" value="${esc(fnum(ex.orm))}" placeholder="eintragen"><span>kg</span></div></div>`:''}
+   ${ex&&it.mode==='wr'?`<div class="orm"><label for="orm-${it.id}">Mein Maximalgewicht<small>gilt für diese Übung überall</small></label><div class="unit"><input id="orm-${it.id}" data-bind="exercises/${ex.id}/orm" data-num data-orm inputmode="decimal" value="${esc(fnum(ex.orm))}" placeholder="eintragen"><span>kg</span></div></div>`:''}
    ${lp?`<div class="tiny muted" style="margin-top:4px">Letztes Mal (${fshort(lp.date)}): ${lp.sets.map(s=>fset(s,it.mode)).join(' | ')}</div>`:''}
    ${it.sets.map((s,j)=>{ const l=lp&&(lp.sets[j]||lp.sets[lp.sets.length-1])||{}; const q=`${p}/sets/${j}`; const sc=tg.scheme&&tg.scheme[j%tg.scheme.length];
      const pc=sc?sc.pct:tg.pct; const f=(k,unit,ph,x='')=>`<div class="unit"><input data-bind="${q}/${k}" data-num inputmode="decimal" value="${esc(fnum(s[k]))}" placeholder="${esc(fnum(ph))}" ${x}><span>${unit}</span></div>`;
-     return (sc&&it.sets.length>tg.scheme.length&&j%tg.scheme.length===0?`<div class="tiny muted" style="margin:10px 0 -2px">Runde ${j/tg.scheme.length+1}</div>`:'')+`<div class="set ${it.mode==='wr'?'':'one'} ${sc?'sch':''}"><span class="n">${sc?sc.pct+'%':j+1}</span>${it.mode==='wr'?f('w','kg',sc?(ex&&ex.orm?pctWeight(ex.orm,sc.pct):l.w):phW??l.w,pc&&tg.weight==null?`data-pct="${pc}"`:'')+f('r','Wdh',sc?sc.reps:tg.reps??l.r):it.mode==='r'?f('r','Wdh',tg.reps??l.r):f('t','Sek',tg.time??l.t)}
+     return (sc&&it.sets.length>tg.scheme.length&&j%tg.scheme.length===0?`<div class="tiny muted" style="margin:10px 0 -2px">Runde ${j/tg.scheme.length+1}</div>`:'')+`<div class="set ${it.mode==='wr'?'':'one'} ${sc?'sch':''}"><span class="n">${sc?sc.pct+'%':j+1}</span>${it.mode==='wr'?f('w','kg',sc?(ex&&ex.orm?pctWeight(ex.orm,sc.pct):l.w):phW??l.w,pc&&tg.weight==null?`data-pct="${pc}" data-add="${tg.add||0}"`:'')+f('r','Wdh',sc?sc.reps:tg.reps??l.r):it.mode==='r'?f('r','Wdh',tg.reps??l.r):f('t','Sek',tg.time??l.t)}
        <button class="chk ${s.done?'on':''}" data-a="setDone" data-id="${e.id}" data-it="${it.id}" data-j="${j}" aria-label="Satz erledigt">${ic('check')}</button></div>`; }).join('')}
    <div class="row wrap" style="margin-top:10px"><button class="btn sm ${it.mode==='wr'?'':'pri'}" data-a="exTimer" data-id="${e.id}" data-it="${it.id}">${ic('timer','sm')}Intervall-Timer</button>${it.mode!=='wr'?`<button class="btn sm" data-a="exMode" data-id="${e.id}" data-it="${it.id}">${it.mode==='r'?'Auf Sekunden umstellen':'Auf Wiederholungen umstellen'}</button>`:''}<button class="btn sm ghost" data-a="addSet" data-id="${e.id}" data-it="${it.id}">+ Satz</button>${it.sets.length>1?`<button class="btn sm ghost" data-a="rmSet" data-id="${e.id}" data-it="${it.id}">− Satz</button>`:''}</div></div>`;
 }

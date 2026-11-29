@@ -73,7 +73,7 @@ function exSheet(id){
   sheet(id?'Übung bearbeiten':'Neue Übung',`<input type="hidden" name="id" value="${e.id}">${field('Name',`<input name="name" value="${esc(e.name)}">`)}
    <div class="grid g2">${field('Kategorie',`<input name="cat" list="cats" value="${esc(e.cat)}"><datalist id="cats">${[...new Set(S.exercises.map(x=>x.cat))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`)}
    ${field('Erfassung',`<select name="mode">${Object.entries(MODES).map(([k,l])=>`<option value="${k}" ${e.mode===k?'selected':''}>${l}</option>`).join('')}</select>`)}</div>
-   ${field('Mein 1RM in kg (optional – für %-Vorgaben)',`<input name="orm" inputmode="decimal" value="${esc(fnum(e.orm))}">`)}
+   ${field('Mein Maximalgewicht in kg (gilt in allen Plänen und Trainings)',`<input name="orm" inputmode="decimal" value="${esc(fnum(e.orm))}" style="font-weight:700;font-size:1.1rem">`)}
    ${exImg(e.name)}
    ${field('Ausführung / Hinweise',`<textarea name="note">${esc(e.note)}</textarea>`)}
    <div class="row"><button class="btn pri grow" data-a="saveEx">Speichern</button>${id?`<button class="btn danger" data-a="delEx" data-id="${id}">${ic('trash','sm')}</button>`:''}</div>`);
@@ -405,7 +405,7 @@ const A={
   S.entries=S.entries.filter(e=>!old.includes(e));
   const defs=mkPlans(GUEST_PLANS.filter(x=>/^Grundlagenplan /.test(x.name)),S.exercises), offs=c.perWeek==3?[0,2,4]:[0,3];
   for(let w=0;w<c.weeks;w++) offs.forEach((o,k)=>{ const items=itemsFromPlan(defs[k]);
-    items.forEach(it=>{ const ex=exById(it.exId); if(it.mode==='wr'&&ex&&ex.orm&&CALC.some(([n])=>n===it.name)) it.target.weight=pctWeight(ex.orm,sp)+2.5*w; });
+    items.forEach(it=>{ const ex=exById(it.exId); if(it.mode==='wr'&&ex&&CALC.some(([n])=>n===it.name)) { it.target.pct=sp; it.target.add=2.5*w; } });
     S.entries.push(newEntry({type:'kraft',gen:true,date:addDays(c.start,7*w+o),title:`Grundlagenplan · Einheit ${k+1} · Woche ${w+1}`,planned:70,items,plan:`Woche ${w+1} von ${c.weeks}. Pflichtübungen: 3 × 10 mit dem vorgeschlagenen Gewicht${w?' (2,5 kg mehr als letzte Woche)':''}. Schaffst du die Vorgabe zweimal in Folge nicht: Gewicht halten, 3 × 8.`})); });
   save(); toast(c.perWeek*c.weeks+' Einheiten angelegt'); go('#/woche/'+weekStart(c.start)); },
  hideIntro(){ S.settings.hideIntro=true; save(); render(); },
@@ -595,6 +595,10 @@ document.addEventListener('click',ev=>{
   const fn=A[el.dataset.a]; if(fn){ if(el.tagName!=='A') ev.preventDefault(); fn(el,ev); }
 });
 let saveT;
+// Maximalgewicht einer Übung geändert: alle Felder und Vorschläge auf der Seite nachziehen
+function syncOrm(bind,o,src){
+  $$('input[data-bind="'+bind+'"]').forEach(i=>{ if(i!==src) i.value=fnum(o); const card=i.closest('.ex'); if(card) $$('input[data-pct]',card).forEach(x=>{ x.placeholder=o?fnum(pctWeight(o,+x.dataset.pct)+(+x.dataset.add||0)):''; }); });
+}
 document.addEventListener('input',ev=>{
   const el=ev.target;
   if(el.dataset.in==='exq'){ UI.exq=el.value; return filterEx($('#exlist'),el.value); }
@@ -603,13 +607,18 @@ document.addEventListener('input',ev=>{
   if(!el.dataset.bind) return;
   const r=ref(el.dataset.bind); if(!r) return;
   r[0][r[1]] = 'num' in el.dataset ? num(el.value) : el.value;
-  if('orm' in el.dataset){ const o=num(el.value); $$('input[data-pct]',el.closest('.ex')).forEach(i=>i.placeholder=o?fnum(pctWeight(o,+i.dataset.pct)):''); }
+  const bp=el.dataset.bind;
+  if(bp.startsWith('settings/calc/vals/')){ const ex=exById(bp.split('/')[3]), m=ex&&est1rm(S.settings.calc.vals[ex.id]); if(m) ex.orm=m; }
+  if(/^exercises\/[^/]+\/orm$/.test(bp)) syncOrm(bp,num(el.value),el);
   clearTimeout(saveT); saveT=setTimeout(save,250);
 });
 document.addEventListener('change',ev=>{
   const el=ev.target;
   if(el.dataset.bind){ clearTimeout(saveT); save(); if('rr' in el.dataset) render(); }
   if(el.dataset.file) readFiles(el);
+  // Gewicht in einer Prozent-Zeile eingetragen und noch kein Maximalgewicht bekannt: daraus hochrechnen
+  if(el.dataset.pct&&el.dataset.bind&&el.dataset.bind.endsWith('/w')){ const oi=$('input[data-orm]',el.closest('.ex')), w=num(el.value), r2=oi&&ref(oi.dataset.bind);
+    if(r2&&w>0&&!r2[0][r2[1]]){ const o=Math.round((w-(+el.dataset.add||0))/(+el.dataset.pct)*100/2.5)*2.5; if(o>0){ r2[0][r2[1]]=o; save(); syncOrm(oi.dataset.bind,o,el); toast('Maximalgewicht geschätzt: '+fnum(o)+' kg'); } } }
   const pc=$('#pcheck'); if(pc&&el.dataset.bind&&el.dataset.bind.startsWith('plans/')){ const pl=planById(pc.dataset.plan); if(pl) pc.innerHTML=planCheckHtml(pl); }
   if(el.dataset.in==='moveDate'&&el.value){ const e=entry(el.dataset.id); e.date=el.value; save(); closeSheet(); toast('Verschoben auf '+fdate(e.date)); }
 });

@@ -239,6 +239,9 @@ label{display:block;font-size:.8rem;color:var(--muted);margin:0 0 .3rem .1rem}
 .how{margin-bottom:14px;padding:14px 16px;border-radius:var(--r-card);background:var(--ink);color:var(--paper)}
 .how b{font-family:var(--display);font-size:1.3rem}.how ol{margin:8px 0 12px;padding-left:1.2rem;font-size:.9rem;line-height:1.45}.how li{margin-bottom:4px}
 .how .btn{color:var(--paper);border-color:var(--paper)}
+.orm label small{display:block;font-weight:400;font-size:.74rem;color:var(--muted)}
+.maxtag{font-size:.8rem;color:var(--red);white-space:nowrap}
+.cres .unit{position:relative}.cres input{font-family:var(--display);font-size:1.5rem;color:var(--red);padding:.3rem 2.2rem .3rem .4rem}
 /* Anstrengung */
 .rpe{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .rpe button{min-height:48px;font-family:var(--display);font-size:1.3rem;border-radius:10px;border:1px solid var(--rule);font-weight:600;background:color-mix(in srgb,var(--red) calc(var(--i)*7%),var(--card));transition:transform var(--micro) var(--ease-out)}

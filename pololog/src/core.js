@@ -502,7 +502,9 @@ const NORMS=[
  {k:'pull',t:'Bankziehen',rel:true,ex:'Bankziehen (Langhantel)',v:{h:[1.03,1.25],hu:[0.93,1.20],d:[0.81,1.01],du:[0.69,0.88]}},
  {k:'pu',t:'Klimmzüge',rel:false,v:{h:[12,22],hu:[9,18],d:[2,12],du:[1,6]}},
  {k:'t2b',t:'Toes to Bar',rel:false,v:{h:[4,15],hu:[1,11],d:[2,11],du:[1,3]}}];
-const normGet=()=>{ const n=S.settings.norm=S.settings.norm||{}; n.group=n.group||'hu'; return n; };
+const normGet=()=>{ const n=S.settings.norm=S.settings.norm||{}; n.group=n.group||'hu';
+  for(const N of NORMS) if(N.ex&&n[N.k]!=null){ const ex=S.exercises.find(e=>e.name===N.ex); if(ex&&!ex.orm) ex.orm=n[N.k]; delete n[N.k]; } // früher eigener Wert: jetzt das Maximalgewicht der Übung
+  return n; };
 /* ---- Live-Check für Pläne und Wochen ---- */
 const GRP=[['push','Drücken'],['pull','Ziehen'],['legs','Beine'],['core','Rumpf'],['bal','Ausgleich Schulter']];
 function exGroup(name,cat){
@@ -608,6 +610,9 @@ function load(){
   S=freshState(); 
 }
 function migrate(){
+  // Früher fest eingetragene Plangewichte folgen jetzt dem Maximalgewicht der Übung (Prozent + Wochenzuschlag)
+  for(const e of S.entries||[]) if(e.gen&&!e.done){ const w=/Woche (\d+)/.exec(e.title||''); if(!w) continue;
+    for(const it of e.items) if(it.target&&it.target.weight!=null&&!it.target.pct&&CALC.some(([n])=>n===it.name)&&!it.sets.some(x=>x.done)){ it.target.pct=((S.settings||{}).calc||{}).level==='erfahren'?60:50; it.target.add=2.5*(+w[1]-1); it.target.weight=null; } }
   const f=freshState();
   for(const k of ['settings','exercises','plans','guides','timers','entries','tournaments','weekly']) if(S[k]==null) S[k]=f[k];
   S.settings={...f.settings,...S.settings};
@@ -725,7 +730,7 @@ function ftarget(it){
   const n=t.sets||1; const q=it.mode==='t'?(t.time?t.time+' s':''):(t.reps?t.reps+' Wdh.':'');
   a.push(n+' × '+(q||'–'));
   if(t.weight!=null) a.push(fnum(t.weight)+' kg');
-  if(t.pct){ const ex=exById(it.exId); a.push(t.pct+' %'+(ex&&ex.orm?' ≈ '+fnum(pctWeight(ex.orm,t.pct))+' kg':'')); }
+  if(t.pct){ const ex=exById(it.exId); a.push(t.pct+' %'+(t.add?' + '+fnum(t.add)+' kg':'')+(ex&&ex.orm?' ≈ '+fnum(pctWeight(ex.orm,t.pct)+(t.add||0))+' kg':'')); }
   if(t.rest) a.push('Pause '+(t.rest>=60?fnum(t.rest/60)+' min':t.rest+' s'));
   return a.join(' · ');
 }
