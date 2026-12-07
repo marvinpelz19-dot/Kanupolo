@@ -728,18 +728,19 @@ const hm = m => { m=Math.round(m||0); return m<60 ? m+' min' : Math.floor(m/60)+
 const mmss = s => { s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+pad(s%60); };
 /* ---- Intervall-Timer ---- */
 const mkStep=(label,work,rest)=>({id:uid(),label,work,rest});
-const seedTimers=()=>[
+const lockTimers=a=>a.map(t=>({...t,trainer:true,steps:t.steps.map(x=>({...x,trainer:true}))}));
+const seedTimers=()=>lockTimers([
  {id:uid(),name:W2T,rounds:3,prep:10,roundRest:360,steps:W2_ITEMS.map(([n,rest],i,a)=>mkStep(n+(i===0?' (Band mittel)':i===5?' (Band lang)':''),50,i===a.length-1?0:rest))},
  {id:uid(),name:D1TT,rounds:6,prep:10,roundRest:300,steps:D1T_ITEMS.map(([n])=>mkStep(n+' · 10 Wdh.',30,60))},
  {id:uid(),name:B1T,rounds:3,prep:10,roundRest:240,steps:Array.from({length:16},(_,i)=>mkStep(i%2?'Locker paddeln · 60–70 % HF':'Schnell · 85 % HFmax',30,0))},
  {id:uid(),name:B2T,rounds:3,prep:10,roundRest:240,steps:[mkStep('Paddeln bei 70 % HF',600,0)]},
- {id:uid(),name:D2TT,rounds:5,prep:10,roundRest:240,steps:D2T_ITEMS.map(([n])=>mkStep(n+' · 10 Wdh.',30,30))},
+ {id:uid(),name:D2TT,rounds:5,prep:10,roundRest:240,steps:D2T_ITEMS.map(([n],i,a)=>mkStep(n+' · 10 Wdh.',30,i===a.length-1?0:30))},
  {id:uid(),name:B1W2,rounds:3,prep:10,roundRest:240,steps:Array.from({length:24},(_,i)=>mkStep(i%2?'Locker paddeln · 60–70 % HF':'Schnell · 85 % HFmax',20,0))},
  {id:uid(),name:B2W2,rounds:4,prep:10,roundRest:240,steps:[mkStep('Paddeln bei 70–75 % HF',480,0)]},
  {id:uid(),name:W4T,rounds:4,prep:10,roundRest:300,steps:W4_ITEMS.map(([n])=>mkStep(n,60,0))},
  {id:uid(),name:'Core · 4 × 20 s, 5 Serien',rounds:5,prep:10,roundRest:180,steps:['Leg Raise','Cross Leg Raise','Crunch','Bicycle Crunch'].map(n=>mkStep(n,20,0))},
  {id:uid(),name:'Sprints · 10 × 15 s all-out',rounds:10,prep:10,roundRest:105,steps:[mkStep('All-out',15,0)]},
- {id:uid(),name:'Tabata · 8 × 20/10',rounds:8,prep:10,roundRest:10,steps:[mkStep('Belastung',20,0)]}];
+ {id:uid(),name:'Tabata · 8 × 20/10',rounds:8,prep:10,roundRest:10,steps:[mkStep('Belastung',20,0)]}]);
 const timerById=id=>S.timers.find(t=>t.id===id);
 function buildSeq(t){
   const seq=[], R=Math.max(1,t.rounds||1), st=t.steps.filter(s=>s.work>0);
@@ -992,12 +993,12 @@ const CALC=[['Bankziehen (Langhantel)','Bankziehen, Langhantel'],['Bench Press',
 const est1rm=v=>v&&v.w>0?Math.round(epley(v.w,Math.min(v.r||1,12))*2)/2:null;
 const nextMonday=()=>{ const t=today(), ws=weekStart(t); return t===ws?t:addDays(ws,7); };
 const calcGet=()=>{ const c=S.settings.calc=S.settings.calc||{}; c.vals=c.vals||{}; c.level=c.level||'neu'; c.perWeek=c.perWeek||2; c.weeks=c.weeks||6; if(!c.start||c.start<today()) c.start=nextMonday(); return c; };
-function mkPlans(defs,exercises){
+function mkPlans(defs,exercises,trainer){
   const byName = Object.fromEntries(exercises.map(e=>[e.name,e]));
-  return defs.map(p=>({id:uid(),name:p.name,note:p.note,items:p.items.map(([n,sets,reps,pct,rest,note,block,mode,scheme,tm,weight])=>{
+  return defs.map(p=>({id:uid(),name:p.name,note:p.note,...(trainer?{trainer:true}:{}),items:p.items.map(([n,sets,reps,pct,rest,note,block,mode,scheme,tm,weight])=>{
     const ex=byName[n]; if(!ex) console.warn('Seed: Übung fehlt',n);
     const m=mode||ex.mode;
-    return {id:uid(),exId:ex.id,name:ex.name,mode:m,block:block||'',sets,reps:m==='t'?null:reps,time:m==='t'?reps:null,weight:weight||null,pct:pct||null,rest:rest||0,note:note||'',...(scheme?{scheme}:{}),...(tm?{tm}:{})};
+    return {id:uid(),...(trainer?{trainer:true}:{}),exId:ex.id,name:ex.name,mode:m,block:block||'',sets,reps:m==='t'?null:reps,time:m==='t'?reps:null,weight:weight||null,pct:pct||null,rest:rest||0,note:note||'',...(scheme?{scheme}:{}),...(tm?{tm}:{})};
   })}));
 }
 function guestState(){
@@ -1012,8 +1013,8 @@ function guestState(){
 function freshState(){
   if(PROFILE==='guest') return guestState();
   const exercises = seedExercises();
-  const plans = mkPlans(SEED_PLANS,exercises);
-  const st={version:1,seedV:12,
+  const plans = mkPlans(SEED_PLANS,exercises,true);
+  const st={version:1,seedV:13,
     settings:{name:'Marvin',trainer:'Maxim',trainerPhone:'',trainerMail:'',lang:'en',theme:'light',goals:SEED_GOALS,restDefault:90},
     exercises, plans, guides:[...SEED_GUIDES,...DEC_GUIDES].map(g=>({id:uid(),...g})), timers:seedTimers(), entries:[], tournaments:seedTournaments(), weekly:{}};
   seedW2Entry(st); seedPlanEntry(st,N16,N16DAY,'Kraft – Dynamic','kraft',90); seedW4(st); seedD1(st); seedD2(st); return st;
@@ -1147,7 +1148,15 @@ function migrate(){
     for(const n of [B2W2,B1W2,D2TT]) if(!S.timers.some(t=>t.name===n)) S.timers.unshift(f.timers.find(t=>t.name===n));
     seedD2(S); S.seedV=12; save();
   }
+  if(S.seedV<13){ // Pläne, Übungen und Timer von Maxim sind gesperrt: ergänzen und ändern ja, löschen nein
+    const pn=new Set(f.plans.map(p=>p.name)), tn=new Set(f.timers.map(t=>t.name)), tp=new Set();
+    for(const p of S.plans) if(pn.has(p.name)){ p.trainer=true; tp.add(p.id); p.items.forEach(i=>i.trainer=true); }
+    for(const e of S.entries) if(tp.has(e.planId)) e.items.forEach(i=>i.trainer=true);
+    for(const t of S.timers) if(tn.has(t.name)){ t.trainer=true; t.steps.forEach(x=>x.trainer=true); }
+    S.seedV=13; save();
+  }
 }
+
 let saveWarned=false;
 function save(){
   if(!S) return;
@@ -1165,7 +1174,7 @@ const guideFor = date => S.guides.find(g=>g.from<=date && date<=g.to);
 const guideText = (g,type,title='') => !g?'': type==='kraft' ? (/trx/i.test(title)? g.trx : g.kraft) : (g[type]||'');
 function tournMinutes(t){ return sum(t.games,g=>g.minutes); }
 function itemsFromPlan(p){
-  return p.items.map(it=>({id:uid(),exId:it.exId,name:it.name,mode:it.mode,block:it.block||'',...(it.tm?{tm:{...it.tm}}:{}),
+  return p.items.map(it=>({id:uid(),...(it.trainer?{trainer:true}:{}),exId:it.exId,name:it.name,mode:it.mode,block:it.block||'',...(it.tm?{tm:{...it.tm}}:{}),
     target:{sets:it.sets,reps:it.reps,time:it.time,weight:it.weight,pct:it.pct,rest:it.rest,note:it.note,...(it.scheme?{scheme:it.scheme}:{})},
     sets:Array.from({length:Math.max(1,it.sets||1)},()=>({w:null,r:null,t:null,done:false}))}));
 }
@@ -1438,16 +1447,16 @@ plan(id){
   const b=`plans/${p.id}`;
   let last=null;
   return `<div class="row"><a class="iconbtn" href="#/inhalte">${ic('back')}</a><div class="grow"></div>
-    <button class="iconbtn" data-a="sharePlan" data-id="${p.id}" title="Teilen">${ic('share')}</button><button class="iconbtn" data-a="pdfPlan" data-id="${p.id}">${ic('pdf')}</button><button class="iconbtn" data-a="dupPlan" data-id="${p.id}">${ic('copy')}</button><button class="iconbtn" style="color:var(--danger)" data-a="delPlan" data-id="${p.id}">${ic('trash')}</button></div>
-   <div class="card" style="margin-top:12px">${inp(b+'/name',p.name,'style="font-size:1.1rem;font-weight:700" placeholder="Name des Plans"')}
-     <textarea data-bind="${b}/note" style="margin-top:8px;min-height:3.5rem" placeholder="Beschreibung / Hinweise">${esc(p.note)}</textarea></div>
+    <button class="iconbtn" data-a="sharePlan" data-id="${p.id}" title="Teilen">${ic('share')}</button><button class="iconbtn" data-a="pdfPlan" data-id="${p.id}">${ic('pdf')}</button><button class="iconbtn" data-a="dupPlan" data-id="${p.id}">${ic('copy')}</button>${p.trainer?'':`<button class="iconbtn" style="color:var(--danger)" data-a="delPlan" data-id="${p.id}">${ic('trash')}</button>`}</div>
+   <div class="card" style="margin-top:12px">${p.trainer?'<div class="tiny muted" style="margin-bottom:6px">Plan von Maxim: Werte ändern und Übungen ergänzen geht, Übungen löschen nicht.</div>':''}${inp(b+'/name',p.name,'style="font-size:1.1rem;font-weight:700" placeholder="Name des Plans"'+(p.trainer?' readonly':''))}
+     <textarea data-bind="${b}/note" ${p.trainer?'readonly':''} style="margin-top:8px;min-height:3.5rem" placeholder="Beschreibung / Hinweise">${esc(p.note)}</textarea></div>
    <button class="btn pri lg block" style="margin-top:12px" data-a="startPlan" data-id="${p.id}">${ic('play','sm')}Jetzt trainieren</button>
    ${isCircuit(p.items)?`<button class="btn block" style="margin-top:8px" data-a="runPlan" data-id="${p.id}">${ic('timer','sm')}Nur den Timer für den Zirkel</button>`:''}
    ${PROFILE==='guest'?`<div id="pcheck" data-plan="${p.id}">${planCheckHtml(p)}</div>`:''}
    <div class="sec"><h2>Übungen (${p.items.length})</h2></div>
    ${p.items.map((it,i)=>{ const q=`${b}/items/${it.id}`; const hd=it.block&&it.block!==last?`<div class="blockhd">${esc(it.block)}</div>`:''; last=it.block;
      return hd+`<div class="ex"><div class="row"><span class="num">${i+1}</span><b class="grow">${esc(it.name)}</b>
-       <button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="-1">${ic('up','sm')}</button><button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="1">${ic('down','sm')}</button><button class="iconbtn sm" data-a="delItem" data-id="${p.id}" data-i="${i}" style="color:var(--danger)">${ic('x','sm')}</button></div>
+       <button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="-1">${ic('up','sm')}</button><button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="1">${ic('down','sm')}</button>${it.trainer?'':`<button class="iconbtn sm" data-a="delItem" data-id="${p.id}" data-i="${i}" style="color:var(--danger)">${ic('x','sm')}</button>`}</div>
        ${exImg(it.name)}
        <div class="planrow"><div><label>Sätze</label>${numinp(q+'/sets',it.sets)}</div>
         ${it.mode==='t'?`<div><label>Sek.</label>${numinp(q+'/time',it.time)}</div>`:`<div><label>Wdh.</label>${numinp(q+'/reps',it.reps)}</div>`}
@@ -1459,13 +1468,13 @@ plan(id){
 timer(id){
   const t=timerById(id); if(!t) return notFound(); const b=`timers/${t.id}`;
   return `<div class="row"><a class="iconbtn" href="#/inhalte">${ic('back')}</a><div class="grow"></div>
-    <button class="iconbtn" data-a="dupTimer" data-id="${t.id}" title="Duplizieren">${ic('copy')}</button><button class="iconbtn" style="color:var(--danger)" data-a="delTimer" data-id="${t.id}" title="Löschen">${ic('trash')}</button></div>
-   <div class="card" style="margin-top:12px">${inp(b+'/name',t.name,'style="font-weight:700;font-size:1.1rem" placeholder="Name des Timers"')}
+    <button class="iconbtn" data-a="dupTimer" data-id="${t.id}" title="Duplizieren">${ic('copy')}</button>${t.trainer?'':`<button class="iconbtn" style="color:var(--danger)" data-a="delTimer" data-id="${t.id}" title="Löschen">${ic('trash')}</button>`}</div>
+   <div class="card" style="margin-top:12px">${inp(b+'/name',t.name,'style="font-weight:700;font-size:1.1rem" placeholder="Name des Timers"'+(t.trainer?' readonly':''))}
     <div class="grid g3" style="margin-top:10px">${field('Runden',numinp(b+'/rounds',t.rounds,'data-rr'))}${field('Vorlauf (s)',numinp(b+'/prep',t.prep,'data-rr'))}${field('Serienpause (s)',numinp(b+'/roundRest',t.roundRest,'data-rr'))}</div></div>
    <div class="sec"><h2>Ablauf einer Runde</h2><span class="small muted">gesamt ${mmss(timerTotal(t))} min</span></div>
    <div class="card" style="padding:6px 14px 12px">
     <div class="step" style="border:0;padding-bottom:0"><label>Übung</label><label class="center">Belastung s</label><label class="center">Pause s</label><span></span></div>
-    ${t.steps.map((s,i)=>`<div class="step">${inp(`${b}/steps/${s.id}/label`,s.label,`placeholder="Übung ${i+1}"`)}${numinp(`${b}/steps/${s.id}/work`,s.work,'data-rr')}${numinp(`${b}/steps/${s.id}/rest`,s.rest,'data-rr')}<button class="iconbtn sm plain" data-a="delStep" data-id="${t.id}" data-i="${i}" aria-label="Entfernen">${ic('x','sm')}</button></div>`).join('')}
+    ${t.steps.map((s,i)=>`<div class="step">${inp(`${b}/steps/${s.id}/label`,s.label,`placeholder="Übung ${i+1}"`)}${numinp(`${b}/steps/${s.id}/work`,s.work,'data-rr')}${numinp(`${b}/steps/${s.id}/rest`,s.rest,'data-rr')}${s.trainer?'<span></span>':`<button class="iconbtn sm plain" data-a="delStep" data-id="${t.id}" data-i="${i}" aria-label="Entfernen">${ic('x','sm')}</button>`}</div>`).join('')}
     <button class="btn sm" style="margin-top:12px" data-a="addStep" data-id="${t.id}">${ic('plus','sm')}Übung hinzufügen</button></div>
    <p class="small muted">Die Pause gilt jeweils nach der Übung. Nach der letzten Übung einer Runde läuft die Serienpause.</p>
    <button class="btn pri lg block" style="margin-top:8px" data-a="runTimer" data-id="${t.id}">${ic('play','sm')}Timer starten</button>`;
@@ -1687,7 +1696,7 @@ function exCard(e,it,i){
   const prev=e.items[i-1]; const hd=it.block&&(!prev||prev.block!==it.block)?`<div class="blockhd">${esc(it.block)}</div>`:'';
   if(all&&!UI.openEx[it.id]) return hd+`<button class="ex done exmini" data-a="openEx" data-it="${it.id}"><span class="num">${ic('check','sm')}</span><span class="grow"><b>${esc(it.name)}</b><span class="tiny muted">${esc(it.sets.map(x=>fset(x,it.mode)).join(' | '))}</span></span>${ic('down','sm')}</button>`;
   return hd+`<div class="ex ${all?'done':''}"><div class="row"><span class="num">${all?ic('check','sm'):i+1}</span><div class="grow"><b>${esc(it.name)}</b><div class="tiny muted">${esc(ftarget(it))}</div></div>
-     <button class="iconbtn sm" data-a="delExItem" data-id="${e.id}" data-i="${i}">${ic('x','sm')}</button></div>
+     ${it.trainer?'':`<button class="iconbtn sm" data-a="delExItem" data-id="${e.id}" data-i="${i}">${ic('x','sm')}</button>`}</div>
    ${exImg(it.name)}
    ${tg.note?`<div class="hint">${esc(tg.note)}</div>`:''}
    ${exTips(ex)}
@@ -2196,10 +2205,10 @@ const A={
   save(); render(); toast(it.mode==='t'?'Erfassung in Sekunden':'Erfassung in Wiederholungen'); },
  // Intervall-Timer
  newTimer(){ const t={id:uid(),name:'Neuer Timer',rounds:3,prep:10,roundRest:60,steps:[mkStep('',40,20)]}; S.timers.push(t); save(); go('#/timer/'+t.id); },
- dupTimer(el){ const t=JSON.parse(JSON.stringify(timerById(el.dataset.id))); t.id=uid(); t.name+=' (Kopie)'; t.steps.forEach(x=>x.id=uid()); S.timers.push(t); save(); go('#/timer/'+t.id); },
- delTimer(el){ if(!confirm('Timer löschen?')) return; S.timers=S.timers.filter(t=>t.id!==el.dataset.id); save(); go('#/inhalte'); },
+ dupTimer(el){ const t=JSON.parse(JSON.stringify(timerById(el.dataset.id))); t.id=uid(); t.name+=' (Kopie)'; delete t.trainer; t.steps.forEach(x=>{ x.id=uid(); delete x.trainer; }); S.timers.push(t); save(); go('#/timer/'+t.id); },
+ delTimer(el){ if(timerById(el.dataset.id).trainer) return toast('Timer von Maxim lassen sich nicht löschen'); if(!confirm('Timer löschen?')) return; S.timers=S.timers.filter(t=>t.id!==el.dataset.id); save(); go('#/inhalte'); },
  addStep(el){ const t=timerById(el.dataset.id), l=t.steps[t.steps.length-1]; t.steps.push(mkStep('',l?l.work:40,l?l.rest:20)); save(); render(); },
- delStep(el){ timerById(el.dataset.id).steps.splice(+el.dataset.i,1); save(); render(); },
+ delStep(el){ const t=timerById(el.dataset.id); if(t.steps[+el.dataset.i].trainer) return toast('Übungen von Maxim lassen sich nicht löschen'); t.steps.splice(+el.dataset.i,1); save(); render(); },
  runTimer(el){ clearTimeout(saveT); save(); runTimer(timerById(el.dataset.id)); },
  runPlan(el){ const p=planById(el.dataset.id); runTimer(timerFromItems(p.name,p.items)); },
  runEntry(el){ const e=entry(el.dataset.id); if(!e.startedAt){ e.startedAt=Date.now(); save(); } runTimer(timerFromItems(e.title,e.items),e.id); },
@@ -2248,7 +2257,7 @@ const A={
   save(); render(); },
  addSet(el){ const it=entry(el.dataset.id).items.find(i=>i.id===el.dataset.it); it.sets.push({w:null,r:null,t:null,done:false}); save(); render(); },
  rmSet(el){ const it=entry(el.dataset.id).items.find(i=>i.id===el.dataset.it); it.sets.pop(); save(); render(); },
- delExItem(el){ const e=entry(el.dataset.id); if(e.items[+el.dataset.i].sets.some(s=>s.done)&&!confirm('Übung mit eingetragenen Sätzen entfernen?')) return; e.items.splice(+el.dataset.i,1); save(); render(); },
+ delExItem(el){ const e=entry(el.dataset.id); if(e.items[+el.dataset.i].trainer) return toast('Übungen von Maxim lassen sich nicht löschen'); if(e.items[+el.dataset.i].sets.some(s=>s.done)&&!confirm('Übung mit eingetragenen Sätzen entfernen?')) return; e.items.splice(+el.dataset.i,1); save(); render(); },
  loadPlan(el){ sheet('Plan laden',S.plans.map(p=>`<button class="pick" data-a="choosePlan" data-id="${el.dataset.id}" data-p="${p.id}"><span class="grow"><b>${esc(p.name)}</b><br><span class="tiny muted">${p.items.length} Übungen</span></span>${ic('right','sm')}</button>`).join('')||'<div class="empty">Noch keine Pläne.</div>'); },
  choosePlan(el){ const e=entry(el.dataset.id), p=planById(el.dataset.p); e.items.push(...itemsFromPlan(p)); e.planId=p.id; if(e.title===TYPES.kraft.label) e.title=p.name; save(); closeSheet(); },
  pickEx(el){ pickSheet(el.dataset.target); },
@@ -2263,13 +2272,13 @@ const A={
   let e=exById(v.id); if(!e){ e={id:'c-'+uid(),custom:true}; S.exercises.push(e); }
   Object.assign(e,{name:v.name.trim(),cat:v.cat.trim()||'Eigene',mode:v.mode,orm:num(v.orm),note:v.note}); save(); toast('Übung gespeichert');
   UI.pickTarget&&route()[0]!=='inhalte'?pickSheet(UI.pickTarget):closeSheet(); },
- delEx(el){ if(!confirm('Übung aus der Bibliothek löschen? Bereits protokollierte Trainings bleiben erhalten.')) return; S.exercises=S.exercises.filter(e=>e.id!==el.dataset.id); save(); closeSheet(); },
+ delEx(el){ if(S.plans.some(p=>p.trainer&&p.items.some(i=>i.exId===el.dataset.id))) return toast('Diese Übung gehört zu einem Plan von Maxim'); if(!confirm('Übung aus der Bibliothek löschen? Bereits protokollierte Trainings bleiben erhalten.')) return; S.exercises=S.exercises.filter(e=>e.id!==el.dataset.id); save(); closeSheet(); },
  // Pläne
  newPlan(){ const p={id:uid(),name:'Neuer Plan',note:'',items:[]}; S.plans.push(p); save(); go('#/plan/'+p.id); },
- dupPlan(el){ const p=JSON.parse(JSON.stringify(planById(el.dataset.id))); p.id=uid(); p.name+=' (Kopie)'; p.items.forEach(i=>i.id=uid()); S.plans.push(p); save(); go('#/plan/'+p.id); },
- delPlan(el){ if(!confirm('Plan löschen?')) return; S.plans=S.plans.filter(p=>p.id!==el.dataset.id); save(); go('#/inhalte'); },
+ dupPlan(el){ const p=JSON.parse(JSON.stringify(planById(el.dataset.id))); p.id=uid(); p.name+=' (Kopie)'; delete p.trainer; p.items.forEach(i=>{ i.id=uid(); delete i.trainer; }); S.plans.push(p); save(); go('#/plan/'+p.id); },
+ delPlan(el){ if(planById(el.dataset.id).trainer) return toast('Pläne von Maxim lassen sich nicht löschen'); if(!confirm('Plan löschen?')) return; S.plans=S.plans.filter(p=>p.id!==el.dataset.id); save(); go('#/inhalte'); },
  moveItem(el){ const a=planById(el.dataset.id).items, i=+el.dataset.i, j=i+ +el.dataset.d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; save(); render(); },
- delItem(el){ planById(el.dataset.id).items.splice(+el.dataset.i,1); save(); render(); },
+ delItem(el){ const a=planById(el.dataset.id).items; if(a[+el.dataset.i].trainer) return toast('Übungen von Maxim lassen sich nicht löschen'); a.splice(+el.dataset.i,1); save(); render(); },
  startPlan(el){ const p=planById(el.dataset.id); const e=newEntry({type:'kraft',title:p.name,items:itemsFromPlan(p),planId:p.id}); S.entries.push(e); save(); go('#/training/'+e.id); },
  sharePlan(el){ const p=planById(el.dataset.id); UI.sharePlanId=p.id; shareSheet('Plan teilen',planText(p)); $('.sheet').insertAdjacentHTML('beforeend',`<button class="btn block" style="margin-top:8px" data-a="planFile">Als Datei exportieren (zum Import in PoloLog)</button>`); },
  planFile(){ const p=planById(UI.sharePlanId); download('Plan_'+slug(p.name)+'.json',JSON.stringify({pololog:'plan',plan:p},null,1)); },

@@ -206,16 +206,16 @@ plan(id){
   const b=`plans/${p.id}`;
   let last=null;
   return `<div class="row"><a class="iconbtn" href="#/inhalte">${ic('back')}</a><div class="grow"></div>
-    <button class="iconbtn" data-a="sharePlan" data-id="${p.id}" title="Teilen">${ic('share')}</button><button class="iconbtn" data-a="pdfPlan" data-id="${p.id}">${ic('pdf')}</button><button class="iconbtn" data-a="dupPlan" data-id="${p.id}">${ic('copy')}</button><button class="iconbtn" style="color:var(--danger)" data-a="delPlan" data-id="${p.id}">${ic('trash')}</button></div>
-   <div class="card" style="margin-top:12px">${inp(b+'/name',p.name,'style="font-size:1.1rem;font-weight:700" placeholder="Name des Plans"')}
-     <textarea data-bind="${b}/note" style="margin-top:8px;min-height:3.5rem" placeholder="Beschreibung / Hinweise">${esc(p.note)}</textarea></div>
+    <button class="iconbtn" data-a="sharePlan" data-id="${p.id}" title="Teilen">${ic('share')}</button><button class="iconbtn" data-a="pdfPlan" data-id="${p.id}">${ic('pdf')}</button><button class="iconbtn" data-a="dupPlan" data-id="${p.id}">${ic('copy')}</button>${p.trainer?'':`<button class="iconbtn" style="color:var(--danger)" data-a="delPlan" data-id="${p.id}">${ic('trash')}</button>`}</div>
+   <div class="card" style="margin-top:12px">${p.trainer?'<div class="tiny muted" style="margin-bottom:6px">Plan von Maxim: Werte ändern und Übungen ergänzen geht, Übungen löschen nicht.</div>':''}${inp(b+'/name',p.name,'style="font-size:1.1rem;font-weight:700" placeholder="Name des Plans"'+(p.trainer?' readonly':''))}
+     <textarea data-bind="${b}/note" ${p.trainer?'readonly':''} style="margin-top:8px;min-height:3.5rem" placeholder="Beschreibung / Hinweise">${esc(p.note)}</textarea></div>
    <button class="btn pri lg block" style="margin-top:12px" data-a="startPlan" data-id="${p.id}">${ic('play','sm')}Jetzt trainieren</button>
    ${isCircuit(p.items)?`<button class="btn block" style="margin-top:8px" data-a="runPlan" data-id="${p.id}">${ic('timer','sm')}Nur den Timer für den Zirkel</button>`:''}
    ${PROFILE==='guest'?`<div id="pcheck" data-plan="${p.id}">${planCheckHtml(p)}</div>`:''}
    <div class="sec"><h2>Übungen (${p.items.length})</h2></div>
    ${p.items.map((it,i)=>{ const q=`${b}/items/${it.id}`; const hd=it.block&&it.block!==last?`<div class="blockhd">${esc(it.block)}</div>`:''; last=it.block;
      return hd+`<div class="ex"><div class="row"><span class="num">${i+1}</span><b class="grow">${esc(it.name)}</b>
-       <button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="-1">${ic('up','sm')}</button><button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="1">${ic('down','sm')}</button><button class="iconbtn sm" data-a="delItem" data-id="${p.id}" data-i="${i}" style="color:var(--danger)">${ic('x','sm')}</button></div>
+       <button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="-1">${ic('up','sm')}</button><button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="1">${ic('down','sm')}</button>${it.trainer?'':`<button class="iconbtn sm" data-a="delItem" data-id="${p.id}" data-i="${i}" style="color:var(--danger)">${ic('x','sm')}</button>`}</div>
        ${exImg(it.name)}
        <div class="planrow"><div><label>Sätze</label>${numinp(q+'/sets',it.sets)}</div>
         ${it.mode==='t'?`<div><label>Sek.</label>${numinp(q+'/time',it.time)}</div>`:`<div><label>Wdh.</label>${numinp(q+'/reps',it.reps)}</div>`}
@@ -227,13 +227,13 @@ plan(id){
 timer(id){
   const t=timerById(id); if(!t) return notFound(); const b=`timers/${t.id}`;
   return `<div class="row"><a class="iconbtn" href="#/inhalte">${ic('back')}</a><div class="grow"></div>
-    <button class="iconbtn" data-a="dupTimer" data-id="${t.id}" title="Duplizieren">${ic('copy')}</button><button class="iconbtn" style="color:var(--danger)" data-a="delTimer" data-id="${t.id}" title="Löschen">${ic('trash')}</button></div>
-   <div class="card" style="margin-top:12px">${inp(b+'/name',t.name,'style="font-weight:700;font-size:1.1rem" placeholder="Name des Timers"')}
+    <button class="iconbtn" data-a="dupTimer" data-id="${t.id}" title="Duplizieren">${ic('copy')}</button>${t.trainer?'':`<button class="iconbtn" style="color:var(--danger)" data-a="delTimer" data-id="${t.id}" title="Löschen">${ic('trash')}</button>`}</div>
+   <div class="card" style="margin-top:12px">${inp(b+'/name',t.name,'style="font-weight:700;font-size:1.1rem" placeholder="Name des Timers"'+(t.trainer?' readonly':''))}
     <div class="grid g3" style="margin-top:10px">${field('Runden',numinp(b+'/rounds',t.rounds,'data-rr'))}${field('Vorlauf (s)',numinp(b+'/prep',t.prep,'data-rr'))}${field('Serienpause (s)',numinp(b+'/roundRest',t.roundRest,'data-rr'))}</div></div>
    <div class="sec"><h2>Ablauf einer Runde</h2><span class="small muted">gesamt ${mmss(timerTotal(t))} min</span></div>
    <div class="card" style="padding:6px 14px 12px">
     <div class="step" style="border:0;padding-bottom:0"><label>Übung</label><label class="center">Belastung s</label><label class="center">Pause s</label><span></span></div>
-    ${t.steps.map((s,i)=>`<div class="step">${inp(`${b}/steps/${s.id}/label`,s.label,`placeholder="Übung ${i+1}"`)}${numinp(`${b}/steps/${s.id}/work`,s.work,'data-rr')}${numinp(`${b}/steps/${s.id}/rest`,s.rest,'data-rr')}<button class="iconbtn sm plain" data-a="delStep" data-id="${t.id}" data-i="${i}" aria-label="Entfernen">${ic('x','sm')}</button></div>`).join('')}
+    ${t.steps.map((s,i)=>`<div class="step">${inp(`${b}/steps/${s.id}/label`,s.label,`placeholder="Übung ${i+1}"`)}${numinp(`${b}/steps/${s.id}/work`,s.work,'data-rr')}${numinp(`${b}/steps/${s.id}/rest`,s.rest,'data-rr')}${s.trainer?'<span></span>':`<button class="iconbtn sm plain" data-a="delStep" data-id="${t.id}" data-i="${i}" aria-label="Entfernen">${ic('x','sm')}</button>`}</div>`).join('')}
     <button class="btn sm" style="margin-top:12px" data-a="addStep" data-id="${t.id}">${ic('plus','sm')}Übung hinzufügen</button></div>
    <p class="small muted">Die Pause gilt jeweils nach der Übung. Nach der letzten Übung einer Runde läuft die Serienpause.</p>
    <button class="btn pri lg block" style="margin-top:8px" data-a="runTimer" data-id="${t.id}">${ic('play','sm')}Timer starten</button>`;
@@ -455,7 +455,7 @@ function exCard(e,it,i){
   const prev=e.items[i-1]; const hd=it.block&&(!prev||prev.block!==it.block)?`<div class="blockhd">${esc(it.block)}</div>`:'';
   if(all&&!UI.openEx[it.id]) return hd+`<button class="ex done exmini" data-a="openEx" data-it="${it.id}"><span class="num">${ic('check','sm')}</span><span class="grow"><b>${esc(it.name)}</b><span class="tiny muted">${esc(it.sets.map(x=>fset(x,it.mode)).join(' | '))}</span></span>${ic('down','sm')}</button>`;
   return hd+`<div class="ex ${all?'done':''}"><div class="row"><span class="num">${all?ic('check','sm'):i+1}</span><div class="grow"><b>${esc(it.name)}</b><div class="tiny muted">${esc(ftarget(it))}</div></div>
-     <button class="iconbtn sm" data-a="delExItem" data-id="${e.id}" data-i="${i}">${ic('x','sm')}</button></div>
+     ${it.trainer?'':`<button class="iconbtn sm" data-a="delExItem" data-id="${e.id}" data-i="${i}">${ic('x','sm')}</button>`}</div>
    ${exImg(it.name)}
    ${tg.note?`<div class="hint">${esc(tg.note)}</div>`:''}
    ${exTips(ex)}

@@ -323,18 +323,19 @@ const hm = m => { m=Math.round(m||0); return m<60 ? m+' min' : Math.floor(m/60)+
 const mmss = s => { s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+pad(s%60); };
 /* ---- Intervall-Timer ---- */
 const mkStep=(label,work,rest)=>({id:uid(),label,work,rest});
-const seedTimers=()=>[
+const lockTimers=a=>a.map(t=>({...t,trainer:true,steps:t.steps.map(x=>({...x,trainer:true}))}));
+const seedTimers=()=>lockTimers([
  {id:uid(),name:W2T,rounds:3,prep:10,roundRest:360,steps:W2_ITEMS.map(([n,rest],i,a)=>mkStep(n+(i===0?' (Band mittel)':i===5?' (Band lang)':''),50,i===a.length-1?0:rest))},
  {id:uid(),name:D1TT,rounds:6,prep:10,roundRest:300,steps:D1T_ITEMS.map(([n])=>mkStep(n+' · 10 Wdh.',30,60))},
  {id:uid(),name:B1T,rounds:3,prep:10,roundRest:240,steps:Array.from({length:16},(_,i)=>mkStep(i%2?'Locker paddeln · 60–70 % HF':'Schnell · 85 % HFmax',30,0))},
  {id:uid(),name:B2T,rounds:3,prep:10,roundRest:240,steps:[mkStep('Paddeln bei 70 % HF',600,0)]},
- {id:uid(),name:D2TT,rounds:5,prep:10,roundRest:240,steps:D2T_ITEMS.map(([n])=>mkStep(n+' · 10 Wdh.',30,30))},
+ {id:uid(),name:D2TT,rounds:5,prep:10,roundRest:240,steps:D2T_ITEMS.map(([n],i,a)=>mkStep(n+' · 10 Wdh.',30,i===a.length-1?0:30))},
  {id:uid(),name:B1W2,rounds:3,prep:10,roundRest:240,steps:Array.from({length:24},(_,i)=>mkStep(i%2?'Locker paddeln · 60–70 % HF':'Schnell · 85 % HFmax',20,0))},
  {id:uid(),name:B2W2,rounds:4,prep:10,roundRest:240,steps:[mkStep('Paddeln bei 70–75 % HF',480,0)]},
  {id:uid(),name:W4T,rounds:4,prep:10,roundRest:300,steps:W4_ITEMS.map(([n])=>mkStep(n,60,0))},
  {id:uid(),name:'Core · 4 × 20 s, 5 Serien',rounds:5,prep:10,roundRest:180,steps:['Leg Raise','Cross Leg Raise','Crunch','Bicycle Crunch'].map(n=>mkStep(n,20,0))},
  {id:uid(),name:'Sprints · 10 × 15 s all-out',rounds:10,prep:10,roundRest:105,steps:[mkStep('All-out',15,0)]},
- {id:uid(),name:'Tabata · 8 × 20/10',rounds:8,prep:10,roundRest:10,steps:[mkStep('Belastung',20,0)]}];
+ {id:uid(),name:'Tabata · 8 × 20/10',rounds:8,prep:10,roundRest:10,steps:[mkStep('Belastung',20,0)]}]);
 const timerById=id=>S.timers.find(t=>t.id===id);
 function buildSeq(t){
   const seq=[], R=Math.max(1,t.rounds||1), st=t.steps.filter(s=>s.work>0);
@@ -587,12 +588,12 @@ const CALC=[['Bankziehen (Langhantel)','Bankziehen, Langhantel'],['Bench Press',
 const est1rm=v=>v&&v.w>0?Math.round(epley(v.w,Math.min(v.r||1,12))*2)/2:null;
 const nextMonday=()=>{ const t=today(), ws=weekStart(t); return t===ws?t:addDays(ws,7); };
 const calcGet=()=>{ const c=S.settings.calc=S.settings.calc||{}; c.vals=c.vals||{}; c.level=c.level||'neu'; c.perWeek=c.perWeek||2; c.weeks=c.weeks||6; if(!c.start||c.start<today()) c.start=nextMonday(); return c; };
-function mkPlans(defs,exercises){
+function mkPlans(defs,exercises,trainer){
   const byName = Object.fromEntries(exercises.map(e=>[e.name,e]));
-  return defs.map(p=>({id:uid(),name:p.name,note:p.note,items:p.items.map(([n,sets,reps,pct,rest,note,block,mode,scheme,tm,weight])=>{
+  return defs.map(p=>({id:uid(),name:p.name,note:p.note,...(trainer?{trainer:true}:{}),items:p.items.map(([n,sets,reps,pct,rest,note,block,mode,scheme,tm,weight])=>{
     const ex=byName[n]; if(!ex) console.warn('Seed: Übung fehlt',n);
     const m=mode||ex.mode;
-    return {id:uid(),exId:ex.id,name:ex.name,mode:m,block:block||'',sets,reps:m==='t'?null:reps,time:m==='t'?reps:null,weight:weight||null,pct:pct||null,rest:rest||0,note:note||'',...(scheme?{scheme}:{}),...(tm?{tm}:{})};
+    return {id:uid(),...(trainer?{trainer:true}:{}),exId:ex.id,name:ex.name,mode:m,block:block||'',sets,reps:m==='t'?null:reps,time:m==='t'?reps:null,weight:weight||null,pct:pct||null,rest:rest||0,note:note||'',...(scheme?{scheme}:{}),...(tm?{tm}:{})};
   })}));
 }
 function guestState(){
@@ -607,8 +608,8 @@ function guestState(){
 function freshState(){
   if(PROFILE==='guest') return guestState();
   const exercises = seedExercises();
-  const plans = mkPlans(SEED_PLANS,exercises);
-  const st={version:1,seedV:12,
+  const plans = mkPlans(SEED_PLANS,exercises,true);
+  const st={version:1,seedV:13,
     settings:{name:'Marvin',trainer:'Maxim',trainerPhone:'',trainerMail:'',lang:'en',theme:'light',goals:SEED_GOALS,restDefault:90},
     exercises, plans, guides:[...SEED_GUIDES,...DEC_GUIDES].map(g=>({id:uid(),...g})), timers:seedTimers(), entries:[], tournaments:seedTournaments(), weekly:{}};
   seedW2Entry(st); seedPlanEntry(st,N16,N16DAY,'Kraft – Dynamic','kraft',90); seedW4(st); seedD1(st); seedD2(st); return st;
@@ -742,7 +743,15 @@ function migrate(){
     for(const n of [B2W2,B1W2,D2TT]) if(!S.timers.some(t=>t.name===n)) S.timers.unshift(f.timers.find(t=>t.name===n));
     seedD2(S); S.seedV=12; save();
   }
+  if(S.seedV<13){ // Pläne, Übungen und Timer von Maxim sind gesperrt: ergänzen und ändern ja, löschen nein
+    const pn=new Set(f.plans.map(p=>p.name)), tn=new Set(f.timers.map(t=>t.name)), tp=new Set();
+    for(const p of S.plans) if(pn.has(p.name)){ p.trainer=true; tp.add(p.id); p.items.forEach(i=>i.trainer=true); }
+    for(const e of S.entries) if(tp.has(e.planId)) e.items.forEach(i=>i.trainer=true);
+    for(const t of S.timers) if(tn.has(t.name)){ t.trainer=true; t.steps.forEach(x=>x.trainer=true); }
+    S.seedV=13; save();
+  }
 }
+
 let saveWarned=false;
 function save(){
   if(!S) return;
@@ -760,7 +769,7 @@ const guideFor = date => S.guides.find(g=>g.from<=date && date<=g.to);
 const guideText = (g,type,title='') => !g?'': type==='kraft' ? (/trx/i.test(title)? g.trx : g.kraft) : (g[type]||'');
 function tournMinutes(t){ return sum(t.games,g=>g.minutes); }
 function itemsFromPlan(p){
-  return p.items.map(it=>({id:uid(),exId:it.exId,name:it.name,mode:it.mode,block:it.block||'',...(it.tm?{tm:{...it.tm}}:{}),
+  return p.items.map(it=>({id:uid(),...(it.trainer?{trainer:true}:{}),exId:it.exId,name:it.name,mode:it.mode,block:it.block||'',...(it.tm?{tm:{...it.tm}}:{}),
     target:{sets:it.sets,reps:it.reps,time:it.time,weight:it.weight,pct:it.pct,rest:it.rest,note:it.note,...(it.scheme?{scheme:it.scheme}:{})},
     sets:Array.from({length:Math.max(1,it.sets||1)},()=>({w:null,r:null,t:null,done:false}))}));
 }
