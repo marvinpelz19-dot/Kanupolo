@@ -386,6 +386,18 @@ details[open]>summary .badge::after{content:"–"}
   @page{margin:16mm 14mm}
 }
 
+/* Stationen */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.stile{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-height:112px;padding:16px;border:1px solid var(--rule);border-radius:var(--r-card);background:var(--card);transition:transform var(--micro) var(--ease-out),border-color var(--micro) var(--ease-out)}
+.stile:hover{border-color:var(--ink)}.stile:active{transform:scale(.97)}
+.stile b{font-family:"Barlow Condensed",sans-serif;font-size:1.65rem;line-height:1.05;text-transform:uppercase;letter-spacing:.01em}
+.scnt{font-size:.82rem;color:var(--muted)}.scnt.on{color:var(--red);font-weight:700}
+.sx{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px;padding:14px;border:1px solid var(--rule);border-radius:var(--r-card);background:var(--card)}
+.sx .grow{display:flex;flex-direction:column;gap:2px;min-width:0}.sx .grow b{font-size:1.05rem}
+.sx .num{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--card);font-weight:700;flex:none}
+.sx img{width:100%;border-radius:var(--r-ctl);margin-top:4px}
+.tagno{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--red);margin-right:.2rem}
+
 </style>
 </head>
 <body>
@@ -587,6 +599,19 @@ const D2T_ITEMS=[
  ['TRX Triceps Extension','Rücken zum Anker, Hände zur Stirn beugen, dann strecken, Rumpf fest. Kombination: Rugby-Pass über Kopf mit Ball','Band mittel · stehend'],
  ['TRX Front Straight-Arm Pulldown','Arme gestreckt, Griffe zu den Hüften ziehen, Schultern unten, leichter Widerstand. Auf Rücken und Schulterkern achten','Band mittel · stehend'],
  ['TRX Lateral Straight-Arm Pulldown','Seitlich zum Anker, Griff ohne Ellbogenbeugung und ohne Rumpfdrehung zur Hüfte, beide Seiten. Auf Rücken und Schulterkern achten','Band mittel · stehend']];
+// Stationen und Nummern wie auf Maxims Musculation-Blatt: [Bibliotheksname, Zusatz]. gew = mit Gewichten/Prozent (exzentrisch, konzentrisch)
+const STATIONS=[
+ {k:'push',t:'Push',sub:'Brust / Schultern',gew:true,ex:[['Push-Up','standard'],['Dumbbell Chest Press',''],['Push-Up','normaler Griff'],['Push-Up (close grip)','enger Griff'],['Decline Push-Up (feet elevated)','Füße erhöht'],['Triceps Pushdown','am Kabel'],['Pull-Over (lying on bench)','auf der Bank']]},
+ {k:'pull',t:'Pull',sub:'Rücken',gew:true,ex:[['Barbell Row (Bent-Over Row)','Langhantel oder Kurzhanteln'],['Seated Cable Row','sitzend am Kabel'],['Lat Pulldown','zur Brust'],['Renegade Row','Kurzhanteln'],['Upright Row','Langhantel'],['Low Row','Stange oder Kurzhanteln'],['Barbell Curl','Langhantel']]},
+ {k:'core',t:'Core',sub:'Dynamische Stabilität',ex:[['Leg Raise (straight)','gestreckt',60],['Cross Leg Raise (alternating)','wechselnd',60],['Crunch','',60],['Bicycle Crunch','Ellbogen zum Knie',60]]},
+ {k:'rueck',t:'Unterer Rücken',sub:'Kräftigung',ex:[['Superman (arms and legs extended)','Arme und Beine gestreckt'],['Superman (with dumbbells)','mit 1 kg in jeder Hand',30],['Back Extension (on bench)','auf der Bank']]},
+ {k:'mb',t:'Medizinball',sub:'Power / Rotation',ex:[['MB Seated Trunk Rotation','sitzende Rumpfrotation',60],['MB Seated Partner Pass (two-handed)','sitzender Partnerpass']]},
+ {k:'sb',t:'Swiss Ball',sub:'Balance / Stabilität / Core',ex:[['SB Seated Balance (hold)','Position halten'],['SB Seated Balance with arm action (paddle motion)','Arme kreisen, Paddelbewegung'],['SB Trunk Rotation (feet on floor, back on ball)','Füße am Boden, Rücken auf dem Ball']]},
+ {k:'klimm',t:'Pull-Up',sub:'Oberer Rücken',gew:true,ex:[['Pull-Up (wide grip)','weiter als schulterbreit'],['Pull-Up (close grip)','Hände enger'],['Pull-Up (knees at 90°)','Knie 90°'],['Pull-Up (crossed leg)','ein Bein, Beine überkreuzt'],['Hanging with ball between the legs','Ball zwischen den Beinen'],['Pull-Up with added weight','mit Zusatzgewicht']]},
+ {k:'schulter',t:'Schulter',sub:'Deltamuskeln / Stabilität',hint:'Laut Maxims Plan diese Woche keine Schulterstabilität.',ex:[['Front Raise','Kurzhanteln'],['Lateral Raise','Kurzhanteln'],['Front Arm Extension (dumbbells)',''],['Lateral Arm Extension (dumbbells)',''],['Overhead Arm Extension (dumbbells)','mit Kurzhanteln'],['Shoulder Depression (cable – lateral)','Kabel seitlich'],['Shoulder Depression (cable – front)','Kabel vorn'],['Internal Rotator (rotator cuff)','Rotatorenmanschette'],['External Rotator (rotator cuff)','Rotatorenmanschette']]}];
+// Dritter Wert einer Übung = Zeitübung mit Standard-Sekunden (laut Maxims Blatt)
+// Voreinstellung je Art: exzentrisch 100 %, konzentrisch 90 %, dynamisch 60 % (Maxims Wochenplan)
+const ART={dyn:{l:'Dynamisch',reps:6,pct:60,rest:60},exz:{l:'Exzentrisch',reps:1,pct:100,rest:30},konz:{l:'Konzentrisch',reps:1,pct:90,rest:30}};
 // Wochen-Feedback nach Maxims Bogen (Quick Session Evaluation)
 const WF=[['strength','Strength Training','Kraft'],['kayak','Kayak','Boot'],['trx','TRX','TRX'],['running','Running','Laufen, Rad, Sonstiges'],['fitness','Overall Fitness','Gesamtform']];
 // Plan-Vorlagen aus Maxims Dokumenten: [Name, Sätze, Wdh/Sek, %1RM, Pause s, Hinweis, Block, modus?]
@@ -1309,6 +1334,15 @@ heute(){
    ${S.entries.some(e=>e.date>we&&e.date<=addDays(we,7))?weekBlock(addDays(ws,7),'Nächste Woche'):''}
    ${nt?`<div class="sec"><h2>Nächster Termin</h2><a class="small muted" href="#/turniere">Alle Turniere</a></div>${tournItem(nt)}`:''}`;
 },
+/* ---------- Stationen ---------- */
+station(k){
+  const s=STATIONS.find(x=>x.k===k); if(!s) return notFound(); const e=bauEntry();
+  return `<div class="row"><a class="iconbtn" href="#/kraft" aria-label="Zurück">${ic('back')}</a><div class="grow"><h1 style="font-size:1.9rem">${esc(s.t)}</h1><div class="small muted">${esc(s.sub)}</div></div></div>
+   <div class="small muted" style="margin:10px 2px">Wird hinzugefügt zu: <b>${bauLabel(e)}</b></div>
+   ${s.hint?`<div class="hint">${esc(s.hint)}</div>`:''}
+   ${s.ex.map(([n,sub],i)=>{ const tag=s.t+' '+(i+1), c=e?e.items.filter(it=>it.tag===tag).length:0;
+     return `<button class="sx" data-a="cfgOpen" data-k="${s.k}" data-i="${i}"><span class="num">${i+1}</span><span class="grow"><b>${esc(n)}</b><span class="small muted">${esc(sub)}</span>${c?`<span class="scnt on">${c}× hinzugefügt</span>`:''}</span>${ic('plus')}${exImg(n)}</button>`; }).join('')}`;
+},
 /* ---------- Saison ---------- */
 saison(){
   const [y,m]=UI.month.split('-').map(Number);
@@ -1345,7 +1379,8 @@ training(id){
      <div class="sec" style="margin-top:14px"><h2>Übungen</h2></div>
      ${e.items.map((it,i)=>exCard(e,it,i)).join('')}
      ${!e.items.length?`<div class="empty">Noch keine Übungen. Lade einen Plan oder füge Übungen einzeln hinzu.</div>`:''}
-     <div class="row" style="margin-top:10px"><button class="btn grow" data-a="pickEx" data-target="entry:${e.id}">${ic('plus','sm')}Übung</button><button class="btn grow" data-a="loadPlan" data-id="${e.id}">${ic('dumbbell','sm')}Plan laden</button></div>`;
+     <div class="row" style="margin-top:10px"><button class="btn grow" data-a="pickEx" data-target="entry:${e.id}">${ic('plus','sm')}Übung</button><button class="btn grow" data-a="loadPlan" data-id="${e.id}">${ic('dumbbell','sm')}Plan laden</button></div>
+     <a class="btn pri block" style="margin-top:8px" href="#/kraft" data-a="bauFor" data-id="${e.id}">${ic('plus','sm')}Aus Stationen ergänzen (Push, Pull, Core …)</a>`;
   }
   const noteLabel = e.type==='wasser'?'Was habe ich gemacht? (Notizen)':e.type==='kraft'?'Notizen':'Was habe ich gemacht?';
   return `${PROFILE==='guest'&&!S.settings.seenHow?`<div class="how"><b>So läuft dein Training</b><ol><li>Mach die Übungen von oben nach unten.</li><li>Tipp nach jedem Satz auf den Haken. Die Pause startet dann von allein.</li><li>Trag ein, was du geschafft hast. Die App merkt es sich fürs nächste Mal.</li><li>Am Ende auf „Abschließen“ und kurz sagen, wie anstrengend es war.</li></ol><button class="btn sm" data-a="seenHow">Verstanden</button></div>`:''}<div class="row"><a class="iconbtn" href="#/saison" data-a="back" aria-label="Zurück">${ic('back')}</a><div class="grow">${badgeE(e)}</div>
@@ -1383,6 +1418,7 @@ kraft(){
      <div class="progress"><i style="--p:${E.length?done.length/E.length:0}"></i></div>
      <div class="row"><span class="grow">${done.length} von ${E.length} Einheiten erledigt</span>${ic('right')}</div>
      ${open?`<div class="wnext"><span class="tiny">Als Nächstes</span><b>${esc(open.title)}</b><span class="small">${open.date===t?'heute':WD[pdate(open.date).getDay()]+', '+fshort(open.date)}</span></div>`:E.length?`<div class="wnext"><b>Alles erledigt für diese Woche</b></div>`:`<div class="wnext"><b>Noch nichts geplant</b><span class="small">Antippen und Einheiten anlegen</span></div>`}</a>
+   <div class="sec"><h2>Kraft zusammenstellen</h2></div>${stationGrid()}
    ${NE.length?`<a class="tile" style="margin-top:10px" href="#/woche/${nx}"><span class="ico">${ic('calendar')}</span><span class="grow"><b>Nächste Woche</b><span class="small muted">${fshort(nx)} bis ${fshort(addDays(nx,6))} · ${NE.length} Einheiten geplant</span></span>${ic('right','sm')}</a>`:''}
    ${beg?`<details class="indiv"><summary><span class="grow"><b>Individuelle Trainingsgestaltung</b><span class="small muted">Eigene Pläne bauen, Gewichte berechnen, Normen prüfen</span></span></summary>`:`<div class="sec"><h2>Alles Weitere</h2></div>`}
    <div class="tiles">
@@ -1685,6 +1721,32 @@ function checkCard(c,title,week){
 const planCheckHtml=p=>checkCard(planCheck(p.items.map(i=>({name:i.name,exId:i.exId,n:i.sets||1,rest:i.rest,mode:i.mode,time:i.time}))),'Live-Check');
 const exImg=n=>PROFILE==='owner'&&EX_IMG[n]?`<img class="eximg ${EX_ILL.includes(n)?'ill':''}" src="${EX_IMG[n]}" alt="${EX_ILL.includes(n)?'Zeichnung':'Start- und Endposition'}: ${esc(n)}" loading="lazy">`:'';
 const exTips=ex=>ex&&ex.note?`<details class="tips"><summary>Tipps zur Ausführung</summary><p>${esc(ex.note)}</p></details>`:'';
+/* ---- Stationen: Push, Pull, Core … wie auf Maxims Blatt ---- */
+const weekKraft=()=>{ const ws=weekStart(today()); return S.entries.filter(e=>e.type==='kraft'&&!isTrx(e)&&e.date>=ws&&e.date<=addDays(ws,6)).sort(byDate); };
+function bauEntry(){ const K=weekKraft(), t=today(); const e=UI.bau&&entry(UI.bau); if(e&&e.type==='kraft') return e; return K.find(x=>!x.done&&x.date>=t)||K.find(x=>!x.done)||null; }
+const bauLabel=e=>e?`${esc(e.title)} · ${WD[pdate(e.date).getDay()]} ${fshort(e.date)}`:'Neues Krafttraining (heute)';
+function stationGrid(){
+  const e=bauEntry(), K=weekKraft(); if(e&&!K.includes(e)) K.push(e);
+  return `<div class="card" style="padding:12px 14px"><label class="small muted" for="bausel">Übungen werden hinzugefügt zu</label>
+    <select id="bausel" data-in="bauSel"><option value="">Neues Krafttraining (heute)</option>${K.map(x=>`<option value="${x.id}" ${e&&e.id===x.id?'selected':''}>${WD[pdate(x.date).getDay()]} ${fshort(x.date)} · ${esc(x.title)}</option>`).join('')}</select></div>
+   <div class="sgrid">${STATIONS.map(s=>{ const n=e?e.items.filter(i=>i.tag&&i.tag.startsWith(s.t+' ')).length:0;
+     return `<a class="stile" href="#/station/${s.k}"><b>${esc(s.t)}</b><span class="small muted">${esc(s.sub)}</span><span class="scnt ${n?'on':''}">${n?n+' hinzugefügt':s.ex.length+' Übungen'}</span></a>`; }).join('')}</div>
+   ${e&&e.items.length?`<a class="tile" style="margin-top:10px" href="#/training/${e.id}"><span class="ico">${ic('dumbbell')}</span><span class="grow"><b>Training ansehen und abhaken</b><span class="small muted">${e.items.length} Übungen in „${esc(e.title)}“</span></span>${ic('right','sm')}</a>`:''}`;
+}
+function cfgSheet(){
+  const c=UI.cfg, s=STATIONS.find(x=>x.k===c.k), [name,sub]=s.ex[c.i], ex=S.exercises.find(x=>x.name===name); if(!ex) return toast('Übung nicht gefunden');
+  const t=ex.mode==='t'||!!s.ex[c.i][2], fld=(n,l,v,ex2='')=>`<div class="field"><label>${l}</label><input name="${n}" inputmode="decimal" value="${esc(v==null?'':v)}" ${ex2}></div>`;
+  sheet(esc(s.t)+' '+(c.i+1),`<div class="small muted" style="margin-bottom:6px">${esc(sub)}</div>
+   ${field('Übung',`<select name="i" data-in="cfgEx">${s.ex.map(([n],j)=>`<option value="${j}" ${j===c.i?'selected':''}>${esc(s.t)} ${j+1} · ${esc(n)}</option>`).join('')}</select>`)}
+   ${exImg(name)}
+   ${t?'':`<div class="field"><label>Art der Wiederholung</label><div class="seg">${Object.entries(ART).map(([k,a])=>`<button type="button" class="${c.art===k?'on':''}" data-a="cfgArt" data-v="${k}">${a.l}</button>`).join('')}</div></div>`}
+   <div class="grid g2">${fld('sets','Sätze',c.sets)}${t?fld('time','Sekunden',c.time):fld('reps','Wiederholungen',c.reps)}</div>
+   <div class="grid g2">${t?'':fld('pct','% vom Maximalgewicht',c.pct)}${fld('weight',t?'Zusatzgewicht kg':'Festes Gewicht kg (optional)',c.weight)}</div>
+   <div class="grid g2">${fld('rest','Pause danach (s)',c.rest)}${field('Nummer im Blatt',`<input name="tag" value="${esc(c.tag)}">`)}</div>
+   ${field('Hinweis',`<textarea name="note">${esc(c.note||'')}</textarea>`)}
+   <button class="btn pri block" data-a="cfgAdd" data-go="grid">${ic('plus','sm')}Hinzufügen, weiter zu Push, Pull …</button>
+   <button class="btn block" style="margin-top:8px" data-a="cfgAdd" data-go="station">Hinzufügen und noch eine aus ${esc(s.t)}</button>`);
+}
 const byDate=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
 const notFound=()=>`<div class="empty">Eintrag nicht gefunden. <a href="#/heute"><u>Zur Übersicht</u></a></div>`;
 const rpeText=n=>['','sehr leicht','leicht','locker','moderat','etwas anstrengend','anstrengend','hart','sehr hart','extrem hart','maximal'][n];
@@ -1694,8 +1756,8 @@ function exCard(e,it,i){
   const all=it.sets.length&&it.sets.every(s=>s.done);
   const phW = tg.weight ?? (tg.pct&&ex&&ex.orm?pctWeight(ex.orm,tg.pct)+(tg.add||0):null);
   const prev=e.items[i-1]; const hd=it.block&&(!prev||prev.block!==it.block)?`<div class="blockhd">${esc(it.block)}</div>`:'';
-  if(all&&!UI.openEx[it.id]) return hd+`<button class="ex done exmini" data-a="openEx" data-it="${it.id}"><span class="num">${ic('check','sm')}</span><span class="grow"><b>${esc(it.name)}</b><span class="tiny muted">${esc(it.sets.map(x=>fset(x,it.mode)).join(' | '))}</span></span>${ic('down','sm')}</button>`;
-  return hd+`<div class="ex ${all?'done':''}"><div class="row"><span class="num">${all?ic('check','sm'):i+1}</span><div class="grow"><b>${esc(it.name)}</b><div class="tiny muted">${esc(ftarget(it))}</div></div>
+  if(all&&!UI.openEx[it.id]) return hd+`<button class="ex done exmini" data-a="openEx" data-it="${it.id}"><span class="num">${ic('check','sm')}</span><span class="grow"><b>${it.tag?`<span class="tagno">${esc(it.tag)}</span> `:''}${esc(it.name)}</b><span class="tiny muted">${esc(it.sets.map(x=>fset(x,it.mode)).join(' | '))}</span></span>${ic('down','sm')}</button>`;
+  return hd+`<div class="ex ${all?'done':''}"><div class="row"><span class="num">${all?ic('check','sm'):i+1}</span><div class="grow"><b>${it.tag?`<span class="tagno">${esc(it.tag)}</span> `:''}${esc(it.name)}</b><div class="tiny muted">${esc(ftarget(it))}</div></div>
      ${it.trainer?'':`<button class="iconbtn sm" data-a="delExItem" data-id="${e.id}" data-i="${i}">${ic('x','sm')}</button>`}</div>
    ${exImg(it.name)}
    ${tg.note?`<div class="hint">${esc(tg.note)}</div>`:''}
@@ -1743,7 +1805,7 @@ function lineChart(pts,unit){
 }
 
 /* ============ PoloLog – Router, Aktionen, Export/Import ============ */
-const NAVMAP={feedback:'heute',training:'saison',plan:'kraft',timer:'kraft',wissen:'kraft',rechner:'kraft',normen:'kraft',inhalte:'kraft',woche:'kraft',historie:'kraft',turnier:'turniere',spiel:'turniere'};
+const NAVMAP={feedback:'heute',training:'saison',plan:'kraft',timer:'kraft',wissen:'kraft',rechner:'kraft',normen:'kraft',inhalte:'kraft',woche:'kraft',station:'kraft',historie:'kraft',turnier:'turniere',spiel:'turniere'};
 const NAV=[['heute','Heute','home'],['saison','Saison','calendar'],['kraft','Training','dumbbell'],['turniere','Turniere','trophy'],['stats','Statistik','chart']];
 let lastRoute='';
 function route(){ const p=(location.hash||'#/heute').slice(2).split('/'); return views[p[0]]?p:['heute']; }
@@ -1811,6 +1873,16 @@ function pickSheet(target){
   UI.pickTarget=target; const cats=[...new Set(S.exercises.map(e=>e.cat))];
   sheet('Übung hinzufügen',`<input placeholder="Suchen …" data-in="pickq" autofocus><div id="picklist" style="margin-top:8px">${cats.map(c=>`<div data-cat><div class="cathd">${esc(c)}</div>${S.exercises.filter(e=>e.cat===c).map(e=>`<button class="pick" data-a="addEx" data-id="${e.id}" data-name="${esc(e.name.toLowerCase())}"><span class="grow">${esc(e.name)}</span>${ic('plus','sm')}</button>`).join('')}</div>`).join('')}</div>
    <button class="btn block" style="margin-top:12px" data-a="editEx" data-id="">Eigene Übung anlegen</button>`);
+}
+function cfgRead(){ const v=formVals($('#sheet')), c=UI.cfg, n=x=>x===''||x==null?null:num(x);
+  Object.assign(c,{sets:Math.max(1,n(v.sets)||1),reps:n(v.reps),time:n(v.time),pct:n(v.pct),weight:n(v.weight),rest:n(v.rest)||0,tag:(v.tag||'').trim()||c.tag,note:(v.note||'').trim()}); return c; }
+function stationItem(c){
+  const s=STATIONS.find(x=>x.k===c.k), ex=S.exercises.find(x=>x.name===s.ex[c.i][0]); if(!ex) return null;
+  const t=ex.mode==='t'||!!s.ex[c.i][2], wt=!t&&(c.art!=='dyn'||c.pct), mode=t?'t':wt?'wr':ex.mode;
+  const art=t||c.art==='dyn'?'':(c.art==='exz'?'Exzentrisch: '+(c.reps||1)+' Wdh., je 6 s ablassen, nur mit Sicherung.':'Konzentrisch: '+(c.reps||1)+' Wdh.');
+  const target={sets:c.sets,reps:t?null:c.reps,time:t?c.time:null,weight:c.weight||null,pct:t?null:(c.pct||null),rest:c.rest||0,note:[art,c.note].filter(Boolean).join(' ')};
+  if(!t&&c.art!=='dyn'&&c.pct) target.scheme=[{reps:c.reps||1,pct:c.pct,rest:c.rest||0}];
+  return {id:uid(),exId:ex.id,name:ex.name,mode,block:s.t,tag:c.tag,target,sets:Array.from({length:c.sets},()=>({w:null,r:null,t:null,done:false}))};
 }
 function exSheet(id){
   const e=exById(id)||{id:'',name:'',cat:'Eigene',mode:'wr',note:'',orm:null};
@@ -2261,6 +2333,15 @@ const A={
  loadPlan(el){ sheet('Plan laden',S.plans.map(p=>`<button class="pick" data-a="choosePlan" data-id="${el.dataset.id}" data-p="${p.id}"><span class="grow"><b>${esc(p.name)}</b><br><span class="tiny muted">${p.items.length} Übungen</span></span>${ic('right','sm')}</button>`).join('')||'<div class="empty">Noch keine Pläne.</div>'); },
  choosePlan(el){ const e=entry(el.dataset.id), p=planById(el.dataset.p); e.items.push(...itemsFromPlan(p)); e.planId=p.id; if(e.title===TYPES.kraft.label) e.title=p.name; save(); closeSheet(); },
  pickEx(el){ pickSheet(el.dataset.target); },
+ bauFor(el){ UI.bau=el.dataset.id; },
+ // Station -> Übung einrichten -> zum Training hinzufügen
+ cfgOpen(el){ const s=STATIONS.find(x=>x.k===el.dataset.k), i=+el.dataset.i, ex=S.exercises.find(x=>x.name===s.ex[i][0]), t=ex&&(ex.mode==='t'||s.ex[i][2]), a=ART.dyn;
+  UI.cfg={k:s.k,i,art:'dyn',tag:s.t+' '+(i+1),sets:3,reps:t?null:(s.gew?a.reps:15),time:t?(s.ex[i][2]||30):null,pct:s.gew?a.pct:null,weight:null,rest:s.gew?a.rest:60,note:''}; cfgSheet(); },
+ cfgArt(el){ cfgRead(); const c=UI.cfg, a=ART[el.dataset.v]; Object.assign(c,{art:el.dataset.v,reps:a.reps,pct:a.pct,rest:a.rest}); cfgSheet(); },
+ cfgAdd(el){ const c=cfgRead(), it=stationItem(c); if(!it) return toast('Übung nicht gefunden');
+  let e=bauEntry(); if(!e){ e=newEntry({type:'kraft',title:'Freies Krafttraining'}); S.entries.push(e); }
+  UI.bau=e.id; e.items.push(it); save(); const k=c.k; closeSheet(); toast(it.tag+' · '+it.name+' hinzugefügt');
+  go(el.dataset.go==='station'?'#/station/'+k:'#/kraft'); },
  addEx(el){ const ex=exById(el.dataset.id), [kind,id]=UI.pickTarget.split(':');
   if(kind==='entry') entry(id).items.push({id:uid(),exId:ex.id,name:ex.name,mode:ex.mode,block:'',target:{sets:3},sets:[1,2,3].map(()=>({w:null,r:null,t:null,done:false}))});
   else planById(id).items.push({id:uid(),exId:ex.id,name:ex.name,mode:ex.mode,block:'',sets:3,reps:ex.mode==='t'?null:10,time:ex.mode==='t'?30:null,weight:null,pct:null,rest:90,note:''});
@@ -2348,6 +2429,8 @@ document.addEventListener('input',ev=>{
   if(el.dataset.in==='exq'){ UI.exq=el.value; return filterEx($('#exlist'),el.value); }
   if(el.dataset.in==='pickq') return filterEx($('#picklist'),el.value);
   if(el.dataset.in==='statEx'){ UI.statEx=el.value; return render(); }
+  if(el.dataset.in==='bauSel'){ UI.bau=el.value||null; return render(); }
+  if(el.dataset.in==='cfgEx'){ cfgRead(); const c=UI.cfg; const s=STATIONS.find(x=>x.k===c.k), x=s.ex[c.i=+el.value], ex=S.exercises.find(e=>e.name===x[0]), t=ex&&(ex.mode==='t'||x[2]); c.tag=s.t+' '+(c.i+1); if(t){ c.time=c.time||x[2]||30; c.reps=null; } else { c.reps=c.reps||(s.gew?ART.dyn.reps:15); } return cfgSheet(); }
   if(!el.dataset.bind) return;
   const r=ref(el.dataset.bind); if(!r) return;
   r[0][r[1]] = 'num' in el.dataset ? num(el.value) : el.value;

@@ -373,3 +373,15 @@ details[open]>summary .badge::after{content:"–"}
   #print tr,#print .nb{break-inside:avoid}#print .tablewrap{border:0}
   @page{margin:16mm 14mm}
 }
+
+/* Stationen */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.stile{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-height:112px;padding:16px;border:1px solid var(--rule);border-radius:var(--r-card);background:var(--card);transition:transform var(--micro) var(--ease-out),border-color var(--micro) var(--ease-out)}
+.stile:hover{border-color:var(--ink)}.stile:active{transform:scale(.97)}
+.stile b{font-family:"Barlow Condensed",sans-serif;font-size:1.65rem;line-height:1.05;text-transform:uppercase;letter-spacing:.01em}
+.scnt{font-size:.82rem;color:var(--muted)}.scnt.on{color:var(--red);font-weight:700}
+.sx{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px;padding:14px;border:1px solid var(--rule);border-radius:var(--r-card);background:var(--card)}
+.sx .grow{display:flex;flex-direction:column;gap:2px;min-width:0}.sx .grow b{font-size:1.05rem}
+.sx .num{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--card);font-weight:700;flex:none}
+.sx img{width:100%;border-radius:var(--r-ctl);margin-top:4px}
+.tagno{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--red);margin-right:.2rem}

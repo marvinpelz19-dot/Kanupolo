@@ -182,6 +182,19 @@ const D2T_ITEMS=[
  ['TRX Triceps Extension','Rücken zum Anker, Hände zur Stirn beugen, dann strecken, Rumpf fest. Kombination: Rugby-Pass über Kopf mit Ball','Band mittel · stehend'],
  ['TRX Front Straight-Arm Pulldown','Arme gestreckt, Griffe zu den Hüften ziehen, Schultern unten, leichter Widerstand. Auf Rücken und Schulterkern achten','Band mittel · stehend'],
  ['TRX Lateral Straight-Arm Pulldown','Seitlich zum Anker, Griff ohne Ellbogenbeugung und ohne Rumpfdrehung zur Hüfte, beide Seiten. Auf Rücken und Schulterkern achten','Band mittel · stehend']];
+// Stationen und Nummern wie auf Maxims Musculation-Blatt: [Bibliotheksname, Zusatz]. gew = mit Gewichten/Prozent (exzentrisch, konzentrisch)
+const STATIONS=[
+ {k:'push',t:'Push',sub:'Brust / Schultern',gew:true,ex:[['Push-Up','standard'],['Dumbbell Chest Press',''],['Push-Up','normaler Griff'],['Push-Up (close grip)','enger Griff'],['Decline Push-Up (feet elevated)','Füße erhöht'],['Triceps Pushdown','am Kabel'],['Pull-Over (lying on bench)','auf der Bank']]},
+ {k:'pull',t:'Pull',sub:'Rücken',gew:true,ex:[['Barbell Row (Bent-Over Row)','Langhantel oder Kurzhanteln'],['Seated Cable Row','sitzend am Kabel'],['Lat Pulldown','zur Brust'],['Renegade Row','Kurzhanteln'],['Upright Row','Langhantel'],['Low Row','Stange oder Kurzhanteln'],['Barbell Curl','Langhantel']]},
+ {k:'core',t:'Core',sub:'Dynamische Stabilität',ex:[['Leg Raise (straight)','gestreckt',60],['Cross Leg Raise (alternating)','wechselnd',60],['Crunch','',60],['Bicycle Crunch','Ellbogen zum Knie',60]]},
+ {k:'rueck',t:'Unterer Rücken',sub:'Kräftigung',ex:[['Superman (arms and legs extended)','Arme und Beine gestreckt'],['Superman (with dumbbells)','mit 1 kg in jeder Hand',30],['Back Extension (on bench)','auf der Bank']]},
+ {k:'mb',t:'Medizinball',sub:'Power / Rotation',ex:[['MB Seated Trunk Rotation','sitzende Rumpfrotation',60],['MB Seated Partner Pass (two-handed)','sitzender Partnerpass']]},
+ {k:'sb',t:'Swiss Ball',sub:'Balance / Stabilität / Core',ex:[['SB Seated Balance (hold)','Position halten'],['SB Seated Balance with arm action (paddle motion)','Arme kreisen, Paddelbewegung'],['SB Trunk Rotation (feet on floor, back on ball)','Füße am Boden, Rücken auf dem Ball']]},
+ {k:'klimm',t:'Pull-Up',sub:'Oberer Rücken',gew:true,ex:[['Pull-Up (wide grip)','weiter als schulterbreit'],['Pull-Up (close grip)','Hände enger'],['Pull-Up (knees at 90°)','Knie 90°'],['Pull-Up (crossed leg)','ein Bein, Beine überkreuzt'],['Hanging with ball between the legs','Ball zwischen den Beinen'],['Pull-Up with added weight','mit Zusatzgewicht']]},
+ {k:'schulter',t:'Schulter',sub:'Deltamuskeln / Stabilität',hint:'Laut Maxims Plan diese Woche keine Schulterstabilität.',ex:[['Front Raise','Kurzhanteln'],['Lateral Raise','Kurzhanteln'],['Front Arm Extension (dumbbells)',''],['Lateral Arm Extension (dumbbells)',''],['Overhead Arm Extension (dumbbells)','mit Kurzhanteln'],['Shoulder Depression (cable – lateral)','Kabel seitlich'],['Shoulder Depression (cable – front)','Kabel vorn'],['Internal Rotator (rotator cuff)','Rotatorenmanschette'],['External Rotator (rotator cuff)','Rotatorenmanschette']]}];
+// Dritter Wert einer Übung = Zeitübung mit Standard-Sekunden (laut Maxims Blatt)
+// Voreinstellung je Art: exzentrisch 100 %, konzentrisch 90 %, dynamisch 60 % (Maxims Wochenplan)
+const ART={dyn:{l:'Dynamisch',reps:6,pct:60,rest:60},exz:{l:'Exzentrisch',reps:1,pct:100,rest:30},konz:{l:'Konzentrisch',reps:1,pct:90,rest:30}};
 // Wochen-Feedback nach Maxims Bogen (Quick Session Evaluation)
 const WF=[['strength','Strength Training','Kraft'],['kayak','Kayak','Boot'],['trx','TRX','TRX'],['running','Running','Laufen, Rad, Sonstiges'],['fitness','Overall Fitness','Gesamtform']];
 // Plan-Vorlagen aus Maxims Dokumenten: [Name, Sätze, Wdh/Sek, %1RM, Pause s, Hinweis, Block, modus?]

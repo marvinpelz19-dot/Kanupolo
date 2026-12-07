@@ -68,6 +68,15 @@ heute(){
    ${S.entries.some(e=>e.date>we&&e.date<=addDays(we,7))?weekBlock(addDays(ws,7),'Nächste Woche'):''}
    ${nt?`<div class="sec"><h2>Nächster Termin</h2><a class="small muted" href="#/turniere">Alle Turniere</a></div>${tournItem(nt)}`:''}`;
 },
+/* ---------- Stationen ---------- */
+station(k){
+  const s=STATIONS.find(x=>x.k===k); if(!s) return notFound(); const e=bauEntry();
+  return `<div class="row"><a class="iconbtn" href="#/kraft" aria-label="Zurück">${ic('back')}</a><div class="grow"><h1 style="font-size:1.9rem">${esc(s.t)}</h1><div class="small muted">${esc(s.sub)}</div></div></div>
+   <div class="small muted" style="margin:10px 2px">Wird hinzugefügt zu: <b>${bauLabel(e)}</b></div>
+   ${s.hint?`<div class="hint">${esc(s.hint)}</div>`:''}
+   ${s.ex.map(([n,sub],i)=>{ const tag=s.t+' '+(i+1), c=e?e.items.filter(it=>it.tag===tag).length:0;
+     return `<button class="sx" data-a="cfgOpen" data-k="${s.k}" data-i="${i}"><span class="num">${i+1}</span><span class="grow"><b>${esc(n)}</b><span class="small muted">${esc(sub)}</span>${c?`<span class="scnt on">${c}× hinzugefügt</span>`:''}</span>${ic('plus')}${exImg(n)}</button>`; }).join('')}`;
+},
 /* ---------- Saison ---------- */
 saison(){
   const [y,m]=UI.month.split('-').map(Number);
@@ -104,7 +113,8 @@ training(id){
      <div class="sec" style="margin-top:14px"><h2>Übungen</h2></div>
      ${e.items.map((it,i)=>exCard(e,it,i)).join('')}
      ${!e.items.length?`<div class="empty">Noch keine Übungen. Lade einen Plan oder füge Übungen einzeln hinzu.</div>`:''}
-     <div class="row" style="margin-top:10px"><button class="btn grow" data-a="pickEx" data-target="entry:${e.id}">${ic('plus','sm')}Übung</button><button class="btn grow" data-a="loadPlan" data-id="${e.id}">${ic('dumbbell','sm')}Plan laden</button></div>`;
+     <div class="row" style="margin-top:10px"><button class="btn grow" data-a="pickEx" data-target="entry:${e.id}">${ic('plus','sm')}Übung</button><button class="btn grow" data-a="loadPlan" data-id="${e.id}">${ic('dumbbell','sm')}Plan laden</button></div>
+     <a class="btn pri block" style="margin-top:8px" href="#/kraft" data-a="bauFor" data-id="${e.id}">${ic('plus','sm')}Aus Stationen ergänzen (Push, Pull, Core …)</a>`;
   }
   const noteLabel = e.type==='wasser'?'Was habe ich gemacht? (Notizen)':e.type==='kraft'?'Notizen':'Was habe ich gemacht?';
   return `${PROFILE==='guest'&&!S.settings.seenHow?`<div class="how"><b>So läuft dein Training</b><ol><li>Mach die Übungen von oben nach unten.</li><li>Tipp nach jedem Satz auf den Haken. Die Pause startet dann von allein.</li><li>Trag ein, was du geschafft hast. Die App merkt es sich fürs nächste Mal.</li><li>Am Ende auf „Abschließen“ und kurz sagen, wie anstrengend es war.</li></ol><button class="btn sm" data-a="seenHow">Verstanden</button></div>`:''}<div class="row"><a class="iconbtn" href="#/saison" data-a="back" aria-label="Zurück">${ic('back')}</a><div class="grow">${badgeE(e)}</div>
@@ -142,6 +152,7 @@ kraft(){
      <div class="progress"><i style="--p:${E.length?done.length/E.length:0}"></i></div>
      <div class="row"><span class="grow">${done.length} von ${E.length} Einheiten erledigt</span>${ic('right')}</div>
      ${open?`<div class="wnext"><span class="tiny">Als Nächstes</span><b>${esc(open.title)}</b><span class="small">${open.date===t?'heute':WD[pdate(open.date).getDay()]+', '+fshort(open.date)}</span></div>`:E.length?`<div class="wnext"><b>Alles erledigt für diese Woche</b></div>`:`<div class="wnext"><b>Noch nichts geplant</b><span class="small">Antippen und Einheiten anlegen</span></div>`}</a>
+   <div class="sec"><h2>Kraft zusammenstellen</h2></div>${stationGrid()}
    ${NE.length?`<a class="tile" style="margin-top:10px" href="#/woche/${nx}"><span class="ico">${ic('calendar')}</span><span class="grow"><b>Nächste Woche</b><span class="small muted">${fshort(nx)} bis ${fshort(addDays(nx,6))} · ${NE.length} Einheiten geplant</span></span>${ic('right','sm')}</a>`:''}
    ${beg?`<details class="indiv"><summary><span class="grow"><b>Individuelle Trainingsgestaltung</b><span class="small muted">Eigene Pläne bauen, Gewichte berechnen, Normen prüfen</span></span></summary>`:`<div class="sec"><h2>Alles Weitere</h2></div>`}
    <div class="tiles">
@@ -444,6 +455,32 @@ function checkCard(c,title,week){
 const planCheckHtml=p=>checkCard(planCheck(p.items.map(i=>({name:i.name,exId:i.exId,n:i.sets||1,rest:i.rest,mode:i.mode,time:i.time}))),'Live-Check');
 const exImg=n=>PROFILE==='owner'&&EX_IMG[n]?`<img class="eximg ${EX_ILL.includes(n)?'ill':''}" src="${EX_IMG[n]}" alt="${EX_ILL.includes(n)?'Zeichnung':'Start- und Endposition'}: ${esc(n)}" loading="lazy">`:'';
 const exTips=ex=>ex&&ex.note?`<details class="tips"><summary>Tipps zur Ausführung</summary><p>${esc(ex.note)}</p></details>`:'';
+/* ---- Stationen: Push, Pull, Core … wie auf Maxims Blatt ---- */
+const weekKraft=()=>{ const ws=weekStart(today()); return S.entries.filter(e=>e.type==='kraft'&&!isTrx(e)&&e.date>=ws&&e.date<=addDays(ws,6)).sort(byDate); };
+function bauEntry(){ const K=weekKraft(), t=today(); const e=UI.bau&&entry(UI.bau); if(e&&e.type==='kraft') return e; return K.find(x=>!x.done&&x.date>=t)||K.find(x=>!x.done)||null; }
+const bauLabel=e=>e?`${esc(e.title)} · ${WD[pdate(e.date).getDay()]} ${fshort(e.date)}`:'Neues Krafttraining (heute)';
+function stationGrid(){
+  const e=bauEntry(), K=weekKraft(); if(e&&!K.includes(e)) K.push(e);
+  return `<div class="card" style="padding:12px 14px"><label class="small muted" for="bausel">Übungen werden hinzugefügt zu</label>
+    <select id="bausel" data-in="bauSel"><option value="">Neues Krafttraining (heute)</option>${K.map(x=>`<option value="${x.id}" ${e&&e.id===x.id?'selected':''}>${WD[pdate(x.date).getDay()]} ${fshort(x.date)} · ${esc(x.title)}</option>`).join('')}</select></div>
+   <div class="sgrid">${STATIONS.map(s=>{ const n=e?e.items.filter(i=>i.tag&&i.tag.startsWith(s.t+' ')).length:0;
+     return `<a class="stile" href="#/station/${s.k}"><b>${esc(s.t)}</b><span class="small muted">${esc(s.sub)}</span><span class="scnt ${n?'on':''}">${n?n+' hinzugefügt':s.ex.length+' Übungen'}</span></a>`; }).join('')}</div>
+   ${e&&e.items.length?`<a class="tile" style="margin-top:10px" href="#/training/${e.id}"><span class="ico">${ic('dumbbell')}</span><span class="grow"><b>Training ansehen und abhaken</b><span class="small muted">${e.items.length} Übungen in „${esc(e.title)}“</span></span>${ic('right','sm')}</a>`:''}`;
+}
+function cfgSheet(){
+  const c=UI.cfg, s=STATIONS.find(x=>x.k===c.k), [name,sub]=s.ex[c.i], ex=S.exercises.find(x=>x.name===name); if(!ex) return toast('Übung nicht gefunden');
+  const t=ex.mode==='t'||!!s.ex[c.i][2], fld=(n,l,v,ex2='')=>`<div class="field"><label>${l}</label><input name="${n}" inputmode="decimal" value="${esc(v==null?'':v)}" ${ex2}></div>`;
+  sheet(esc(s.t)+' '+(c.i+1),`<div class="small muted" style="margin-bottom:6px">${esc(sub)}</div>
+   ${field('Übung',`<select name="i" data-in="cfgEx">${s.ex.map(([n],j)=>`<option value="${j}" ${j===c.i?'selected':''}>${esc(s.t)} ${j+1} · ${esc(n)}</option>`).join('')}</select>`)}
+   ${exImg(name)}
+   ${t?'':`<div class="field"><label>Art der Wiederholung</label><div class="seg">${Object.entries(ART).map(([k,a])=>`<button type="button" class="${c.art===k?'on':''}" data-a="cfgArt" data-v="${k}">${a.l}</button>`).join('')}</div></div>`}
+   <div class="grid g2">${fld('sets','Sätze',c.sets)}${t?fld('time','Sekunden',c.time):fld('reps','Wiederholungen',c.reps)}</div>
+   <div class="grid g2">${t?'':fld('pct','% vom Maximalgewicht',c.pct)}${fld('weight',t?'Zusatzgewicht kg':'Festes Gewicht kg (optional)',c.weight)}</div>
+   <div class="grid g2">${fld('rest','Pause danach (s)',c.rest)}${field('Nummer im Blatt',`<input name="tag" value="${esc(c.tag)}">`)}</div>
+   ${field('Hinweis',`<textarea name="note">${esc(c.note||'')}</textarea>`)}
+   <button class="btn pri block" data-a="cfgAdd" data-go="grid">${ic('plus','sm')}Hinzufügen, weiter zu Push, Pull …</button>
+   <button class="btn block" style="margin-top:8px" data-a="cfgAdd" data-go="station">Hinzufügen und noch eine aus ${esc(s.t)}</button>`);
+}
 const byDate=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
 const notFound=()=>`<div class="empty">Eintrag nicht gefunden. <a href="#/heute"><u>Zur Übersicht</u></a></div>`;
 const rpeText=n=>['','sehr leicht','leicht','locker','moderat','etwas anstrengend','anstrengend','hart','sehr hart','extrem hart','maximal'][n];
@@ -453,8 +490,8 @@ function exCard(e,it,i){
   const all=it.sets.length&&it.sets.every(s=>s.done);
   const phW = tg.weight ?? (tg.pct&&ex&&ex.orm?pctWeight(ex.orm,tg.pct)+(tg.add||0):null);
   const prev=e.items[i-1]; const hd=it.block&&(!prev||prev.block!==it.block)?`<div class="blockhd">${esc(it.block)}</div>`:'';
-  if(all&&!UI.openEx[it.id]) return hd+`<button class="ex done exmini" data-a="openEx" data-it="${it.id}"><span class="num">${ic('check','sm')}</span><span class="grow"><b>${esc(it.name)}</b><span class="tiny muted">${esc(it.sets.map(x=>fset(x,it.mode)).join(' | '))}</span></span>${ic('down','sm')}</button>`;
-  return hd+`<div class="ex ${all?'done':''}"><div class="row"><span class="num">${all?ic('check','sm'):i+1}</span><div class="grow"><b>${esc(it.name)}</b><div class="tiny muted">${esc(ftarget(it))}</div></div>
+  if(all&&!UI.openEx[it.id]) return hd+`<button class="ex done exmini" data-a="openEx" data-it="${it.id}"><span class="num">${ic('check','sm')}</span><span class="grow"><b>${it.tag?`<span class="tagno">${esc(it.tag)}</span> `:''}${esc(it.name)}</b><span class="tiny muted">${esc(it.sets.map(x=>fset(x,it.mode)).join(' | '))}</span></span>${ic('down','sm')}</button>`;
+  return hd+`<div class="ex ${all?'done':''}"><div class="row"><span class="num">${all?ic('check','sm'):i+1}</span><div class="grow"><b>${it.tag?`<span class="tagno">${esc(it.tag)}</span> `:''}${esc(it.name)}</b><div class="tiny muted">${esc(ftarget(it))}</div></div>
      ${it.trainer?'':`<button class="iconbtn sm" data-a="delExItem" data-id="${e.id}" data-i="${i}">${ic('x','sm')}</button>`}</div>
    ${exImg(it.name)}
    ${tg.note?`<div class="hint">${esc(tg.note)}</div>`:''}

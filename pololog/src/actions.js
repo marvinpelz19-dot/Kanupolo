@@ -1,5 +1,5 @@
 /* ============ PoloLog – Router, Aktionen, Export/Import ============ */
-const NAVMAP={feedback:'heute',training:'saison',plan:'kraft',timer:'kraft',wissen:'kraft',rechner:'kraft',normen:'kraft',inhalte:'kraft',woche:'kraft',historie:'kraft',turnier:'turniere',spiel:'turniere'};
+const NAVMAP={feedback:'heute',training:'saison',plan:'kraft',timer:'kraft',wissen:'kraft',rechner:'kraft',normen:'kraft',inhalte:'kraft',woche:'kraft',station:'kraft',historie:'kraft',turnier:'turniere',spiel:'turniere'};
 const NAV=[['heute','Heute','home'],['saison','Saison','calendar'],['kraft','Training','dumbbell'],['turniere','Turniere','trophy'],['stats','Statistik','chart']];
 let lastRoute='';
 function route(){ const p=(location.hash||'#/heute').slice(2).split('/'); return views[p[0]]?p:['heute']; }
@@ -67,6 +67,16 @@ function pickSheet(target){
   UI.pickTarget=target; const cats=[...new Set(S.exercises.map(e=>e.cat))];
   sheet('Übung hinzufügen',`<input placeholder="Suchen …" data-in="pickq" autofocus><div id="picklist" style="margin-top:8px">${cats.map(c=>`<div data-cat><div class="cathd">${esc(c)}</div>${S.exercises.filter(e=>e.cat===c).map(e=>`<button class="pick" data-a="addEx" data-id="${e.id}" data-name="${esc(e.name.toLowerCase())}"><span class="grow">${esc(e.name)}</span>${ic('plus','sm')}</button>`).join('')}</div>`).join('')}</div>
    <button class="btn block" style="margin-top:12px" data-a="editEx" data-id="">Eigene Übung anlegen</button>`);
+}
+function cfgRead(){ const v=formVals($('#sheet')), c=UI.cfg, n=x=>x===''||x==null?null:num(x);
+  Object.assign(c,{sets:Math.max(1,n(v.sets)||1),reps:n(v.reps),time:n(v.time),pct:n(v.pct),weight:n(v.weight),rest:n(v.rest)||0,tag:(v.tag||'').trim()||c.tag,note:(v.note||'').trim()}); return c; }
+function stationItem(c){
+  const s=STATIONS.find(x=>x.k===c.k), ex=S.exercises.find(x=>x.name===s.ex[c.i][0]); if(!ex) return null;
+  const t=ex.mode==='t'||!!s.ex[c.i][2], wt=!t&&(c.art!=='dyn'||c.pct), mode=t?'t':wt?'wr':ex.mode;
+  const art=t||c.art==='dyn'?'':(c.art==='exz'?'Exzentrisch: '+(c.reps||1)+' Wdh., je 6 s ablassen, nur mit Sicherung.':'Konzentrisch: '+(c.reps||1)+' Wdh.');
+  const target={sets:c.sets,reps:t?null:c.reps,time:t?c.time:null,weight:c.weight||null,pct:t?null:(c.pct||null),rest:c.rest||0,note:[art,c.note].filter(Boolean).join(' ')};
+  if(!t&&c.art!=='dyn'&&c.pct) target.scheme=[{reps:c.reps||1,pct:c.pct,rest:c.rest||0}];
+  return {id:uid(),exId:ex.id,name:ex.name,mode,block:s.t,tag:c.tag,target,sets:Array.from({length:c.sets},()=>({w:null,r:null,t:null,done:false}))};
 }
 function exSheet(id){
   const e=exById(id)||{id:'',name:'',cat:'Eigene',mode:'wr',note:'',orm:null};
@@ -517,6 +527,15 @@ const A={
  loadPlan(el){ sheet('Plan laden',S.plans.map(p=>`<button class="pick" data-a="choosePlan" data-id="${el.dataset.id}" data-p="${p.id}"><span class="grow"><b>${esc(p.name)}</b><br><span class="tiny muted">${p.items.length} Übungen</span></span>${ic('right','sm')}</button>`).join('')||'<div class="empty">Noch keine Pläne.</div>'); },
  choosePlan(el){ const e=entry(el.dataset.id), p=planById(el.dataset.p); e.items.push(...itemsFromPlan(p)); e.planId=p.id; if(e.title===TYPES.kraft.label) e.title=p.name; save(); closeSheet(); },
  pickEx(el){ pickSheet(el.dataset.target); },
+ bauFor(el){ UI.bau=el.dataset.id; },
+ // Station -> Übung einrichten -> zum Training hinzufügen
+ cfgOpen(el){ const s=STATIONS.find(x=>x.k===el.dataset.k), i=+el.dataset.i, ex=S.exercises.find(x=>x.name===s.ex[i][0]), t=ex&&(ex.mode==='t'||s.ex[i][2]), a=ART.dyn;
+  UI.cfg={k:s.k,i,art:'dyn',tag:s.t+' '+(i+1),sets:3,reps:t?null:(s.gew?a.reps:15),time:t?(s.ex[i][2]||30):null,pct:s.gew?a.pct:null,weight:null,rest:s.gew?a.rest:60,note:''}; cfgSheet(); },
+ cfgArt(el){ cfgRead(); const c=UI.cfg, a=ART[el.dataset.v]; Object.assign(c,{art:el.dataset.v,reps:a.reps,pct:a.pct,rest:a.rest}); cfgSheet(); },
+ cfgAdd(el){ const c=cfgRead(), it=stationItem(c); if(!it) return toast('Übung nicht gefunden');
+  let e=bauEntry(); if(!e){ e=newEntry({type:'kraft',title:'Freies Krafttraining'}); S.entries.push(e); }
+  UI.bau=e.id; e.items.push(it); save(); const k=c.k; closeSheet(); toast(it.tag+' · '+it.name+' hinzugefügt');
+  go(el.dataset.go==='station'?'#/station/'+k:'#/kraft'); },
  addEx(el){ const ex=exById(el.dataset.id), [kind,id]=UI.pickTarget.split(':');
   if(kind==='entry') entry(id).items.push({id:uid(),exId:ex.id,name:ex.name,mode:ex.mode,block:'',target:{sets:3},sets:[1,2,3].map(()=>({w:null,r:null,t:null,done:false}))});
   else planById(id).items.push({id:uid(),exId:ex.id,name:ex.name,mode:ex.mode,block:'',sets:3,reps:ex.mode==='t'?null:10,time:ex.mode==='t'?30:null,weight:null,pct:null,rest:90,note:''});
@@ -604,6 +623,8 @@ document.addEventListener('input',ev=>{
   if(el.dataset.in==='exq'){ UI.exq=el.value; return filterEx($('#exlist'),el.value); }
   if(el.dataset.in==='pickq') return filterEx($('#picklist'),el.value);
   if(el.dataset.in==='statEx'){ UI.statEx=el.value; return render(); }
+  if(el.dataset.in==='bauSel'){ UI.bau=el.value||null; return render(); }
+  if(el.dataset.in==='cfgEx'){ cfgRead(); const c=UI.cfg; const s=STATIONS.find(x=>x.k===c.k), x=s.ex[c.i=+el.value], ex=S.exercises.find(e=>e.name===x[0]), t=ex&&(ex.mode==='t'||x[2]); c.tag=s.t+' '+(c.i+1); if(t){ c.time=c.time||x[2]||30; c.reps=null; } else { c.reps=c.reps||(s.gew?ART.dyn.reps:15); } return cfgSheet(); }
   if(!el.dataset.bind) return;
   const r=ref(el.dataset.bind); if(!r) return;
   r[0][r[1]] = 'num' in el.dataset ? num(el.value) : el.value;
