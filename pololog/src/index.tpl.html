@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf6f3">
+<meta name="app-build" content="/*BUILD*/"><meta name="app-variant" content="/*VARIANT*/">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PoloLog">
+<title>PoloLog – Kanupolo Training & Turniere</title>
+<link rel="icon" href="data:,">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<nav id="side"></nav>
+<header id="top"></header>
+<main id="view"></main>
+<nav id="tabs"></nav>
+<div id="run"></div>
+<div id="rest"><span id="restt"></span><button data-a="restAdd">+30 s</button><button data-a="restStop">✕</button></div>
+<div id="sheet"></div>
+<div id="gate"></div>
+<div id="toast" role="status"></div>
+<div id="print"></div>
+<script id="app-src" type="text/plain">
+/*JS*/
+</script>
+<script>
+// Lader: nimmt eine über „App aktualisieren“ gespeicherte, neuere Version; sonst die mitgelieferte. Mit ?safe (oder #safe) immer die mitgelieferte.
+(function(){
+  var BUILD=/*BUILD*/, KEY='/*VARIANT*/', done=false;
+  function run(){ if(done) return; done=true; var s=document.createElement('script'); s.textContent=document.getElementById('app-src').textContent; document.body.appendChild(s); }
+  try{
+    if(/[?&#]safe\b/.test(location.search+location.hash)) return run();
+    var r=indexedDB.open('pololog-update',1);
+    r.onupgradeneeded=function(){ r.result.createObjectStore('f'); };
+    r.onerror=run; r.onblocked=run;
+    r.onsuccess=function(){ try{ var g=r.result.transaction('f').objectStore('f').get(KEY);
+      g.onsuccess=function(){ var o=g.result; if(done) return; if(o&&o.build>BUILD&&o.html){ done=true; document.open(); document.write(o.html); document.close(); } else run(); };
+      g.onerror=run; }catch(e){ run(); } };
+    setTimeout(run,2500);
+  }catch(e){ run(); }
+})();
+</script>
+</body>
+</html>
