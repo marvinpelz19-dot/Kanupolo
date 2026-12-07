@@ -75,9 +75,10 @@ const updDb=()=>new Promise((ok,no)=>{ try{ const r=indexedDB.open('pololog-upda
 const updTx=async(mode,fn)=>{ const db=await updDb(); return new Promise((ok,no)=>{ const t=db.transaction('f',mode); const q=fn(t.objectStore('f')); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>no(t.error); }); };
 async function updFetch(){
   const urls=[]; if(location.protocol.startsWith('http')) urls.push(location.href.split('#')[0].split('?')[0]); urls.push((S&&S.settings.updateUrl||'').trim()||UPDATE_URL);
-  let err=null;
+  let err=null, best=null; // von allen Adressen die neueste Version nehmen
   for(const u of urls){ try{ const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('Antwort '+r.status); const html=await r.text(), info=htmlInfo(html);
-    if(info&&info.variant===APP_VARIANT) return {html,info}; err=new Error('Unter dieser Adresse liegt keine passende PoloLog-Datei'); }catch(e){ err=e; } }
+    if(info&&info.variant===APP_VARIANT){ if(!best||info.build>best.info.build) best={html,info}; } else err=new Error('Unter dieser Adresse liegt keine passende PoloLog-Datei'); }catch(e){ err=e; } }
+  if(best) return best;
   throw err||new Error('Keine Adresse');
 }
 async function updApply(o){
