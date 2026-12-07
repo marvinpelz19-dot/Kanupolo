@@ -7,7 +7,7 @@ function go(h){ if(location.hash===h) render(); else location.hash=h; }
 function render(){
   if(!S) return;
   const r=route(), key=r.join('/'), y=window.scrollY;
-  $('#view').innerHTML=views[r[0]](r[1],r[2]);
+  $('#view').innerHTML=(UI.upd?`<button class="updbar" data-a="updInstall">${ic('refresh','sm')}<span>Neue Version vom ${fbuild(UI.upd.info.build)} verfügbar. Jetzt aktualisieren</span></button>`:'')+views[r[0]](r[1],r[2]);
   const detail=['training','feedback'].includes(r[0]); const on=detail&&UI.lastTab?UI.lastTab:(NAVMAP[r[0]]||r[0]); if(!detail) UI.lastTab=on;
   $$('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===on));
   const v=$('#view'); v.classList.remove('enter');
@@ -19,7 +19,7 @@ function buildNav(){
   $('#tabs').innerHTML=link(NAV[0])+link(NAV[1])+`<button class="go" data-a="start" aria-label="Training starten">${wheelSvg('')}<span>Training starten</span></button>`+link(NAV[2])+link(NAV[3]);
   const brand=`<div class="brand">${crestSvg('crest')}<div>PoloLog<small>Rothe Mühle Essen</small></div></div>`;
   $('#side').innerHTML=brand+`<button class="btn pri block" data-a="start">${ic('play','sm')}Training starten</button>`+`<button class="btn block" style="margin:0 0 10px" data-a="quickTimer">${ic('timer','sm')}Freier Timer</button>`+NAV.map(link).join('')+`<a class="nav" data-nav="mehr" href="#/mehr">${ic('gear')}<span>Einstellungen</span></a>`;
-  $('#top').innerHTML=brand+`<span class="sp"></span><button class="clockbtn" data-a="quickTimer" aria-label="Freier Timer">${ic('timer')}</button><a class="iconbtn plain" href="#/stats" aria-label="Statistik">${ic('chart')}</a><a class="iconbtn plain" href="#/mehr" aria-label="Einstellungen">${ic('gear')}</a>`;
+  $('#top').innerHTML=brand+`<span class="sp"></span><button class="clockbtn" data-a="quickTimer" aria-label="Freier Timer">${ic('timer')}</button><button class="iconbtn plain" data-a="updSheet" aria-label="App aktualisieren">${ic('refresh')}</button><a class="iconbtn plain" href="#/stats" aria-label="Statistik">${ic('chart')}</a><a class="iconbtn plain" href="#/mehr" aria-label="Einstellungen">${ic('gear')}</a>`;
   $('#run').innerHTML=`<div class="top"><span id="rinfo"></span><button class="iconbtn plain" style="color:inherit" data-a="trClose" aria-label="Timer beenden">${ic('x')}</button></div>
    <div class="phase" id="rphase"></div><div class="dial">${wheelSvg('')}<div class="time" id="rtime"></div></div><div class="next" id="rnext"></div><div class="bar"><i id="rbar"></i></div>
    <div class="ctl"><button data-a="trPrev" aria-label="Zurück">${ic('prev')}</button><button class="main" data-a="trToggle" id="rtog" aria-label="Pause"></button><button data-a="trSkip" aria-label="Weiter">${ic('skip')}</button></div>`;
@@ -67,6 +67,38 @@ function pickSheet(target){
   UI.pickTarget=target; const cats=[...new Set(S.exercises.map(e=>e.cat))];
   sheet('Übung hinzufügen',`<input placeholder="Suchen …" data-in="pickq" autofocus><div id="picklist" style="margin-top:8px">${cats.map(c=>`<div data-cat><div class="cathd">${esc(c)}</div>${S.exercises.filter(e=>e.cat===c).map(e=>`<button class="pick" data-a="addEx" data-id="${e.id}" data-name="${esc(e.name.toLowerCase())}"><span class="grow">${esc(e.name)}</span>${ic('plus','sm')}</button>`).join('')}</div>`).join('')}</div>
    <button class="btn block" style="margin-top:12px" data-a="editEx" data-id="">Eigene Übung anlegen</button>`);
+}
+/* ---- App aktualisieren: neue Version holen (Adresse oder Datei), im Gerät speichern, beim Start verwenden. Die Daten bleiben unberührt. ---- */
+const fbuild=b=>{ const d=new Date(b*1000); return fdate(iso(d))+' '+pad(d.getHours())+':'+pad(d.getMinutes()); };
+const htmlInfo=h=>{ const b=/<meta name="app-build" content="(\d+)">/.exec(h), v=/<meta name="app-variant" content="(\w+)">/.exec(h); return b&&v?{build:+b[1],variant:v[1]}:null; };
+const updDb=()=>new Promise((ok,no)=>{ try{ const r=indexedDB.open('pololog-update',1); r.onupgradeneeded=()=>r.result.createObjectStore('f'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }catch(e){ no(e); } });
+const updTx=async(mode,fn)=>{ const db=await updDb(); return new Promise((ok,no)=>{ const t=db.transaction('f',mode); const q=fn(t.objectStore('f')); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>no(t.error); }); };
+async function updFetch(){
+  const urls=[]; if(location.protocol.startsWith('http')) urls.push(location.href.split('#')[0].split('?')[0]); urls.push((S&&S.settings.updateUrl||'').trim()||UPDATE_URL);
+  let err=null;
+  for(const u of urls){ try{ const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('Antwort '+r.status); const html=await r.text(), info=htmlInfo(html);
+    if(info&&info.variant===APP_VARIANT) return {html,info}; err=new Error('Unter dieser Adresse liegt keine passende PoloLog-Datei'); }catch(e){ err=e; } }
+  throw err||new Error('Keine Adresse');
+}
+async function updApply(o){
+  try{ await updTx('readwrite',st=>st.put({build:o.info.build,html:o.html},APP_VARIANT)); }
+  catch(e){ document.open(); document.write(o.html); document.close(); return; } // Notlösung: nur für diese Sitzung
+  try{ if('serviceWorker' in navigator) (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); if(window.caches) (await caches.keys()).forEach(k=>caches.delete(k)); }catch(e){}
+  UI.upd=null; location.reload();
+}
+const updMsg=(t,bad)=>{ const m=$('#updmsg'); if(m){ m.textContent=t; m.style.color=bad?'var(--danger)':''; } };
+function updSheet(){
+  sheet('App aktualisieren',`<p class="small" style="margin-top:0">Installierte Version: <b>${fbuild(APP_BUILD)}</b></p>
+   <div class="hint" id="updmsg">${UI.upd?'Neue Version vom '+fbuild(UI.upd.info.build)+' ist bereit.':'Tippe auf „Nach Update suchen“. Dein Handy braucht dafür Internet.'}</div>
+   <button class="btn pri lg block" style="margin-top:12px" data-a="${UI.upd?'updInstall':'updCheck'}">${ic('refresh','sm')}${UI.upd?'Jetzt aktualisieren':'Nach Update suchen'}</button>
+   <button class="btn block" style="margin-top:8px" data-a="updPick">Update-Datei vom Handy wählen</button><input type="file" id="updfile" accept=".html,text/html" hidden>
+   <div class="field" style="margin-top:14px"><label>Update-Adresse</label><input data-bind="settings/updateUrl" value="${esc((S.settings.updateUrl||'').trim())}" placeholder="${esc(UPDATE_URL)}" inputmode="url"></div>
+   <p class="tiny muted">Deine Einträge, Pläne und Gewichte bleiben dabei erhalten, nur das Programm wird ersetzt. Falls nach einem Update etwas nicht startet: Adresse der App mit <b>?safe</b> am Ende öffnen, dann startet die mitgelieferte Version.</p>
+   <button class="btn sm" data-a="updReset">Gespeicherte Update-Version entfernen</button>`);
+}
+async function updAuto(){
+  try{ if(!navigator.onLine||(S.settings.updAuto===false)) return; const last=+ls.get('pololog.updchk')||0; if(Date.now()-last<3*36e5) return; ls.set('pololog.updchk',Date.now());
+    const o=await updFetch(); if(o.info.build>APP_BUILD){ UI.upd=o; render(); } }catch(e){}
 }
 function cfgRead(){ const v=formVals($('#sheet')), c=UI.cfg, n=x=>x===''||x==null?null:num(x);
   Object.assign(c,{sets:Math.max(1,n(v.sets)||1),reps:n(v.reps),time:n(v.time),pct:n(v.pct),weight:n(v.weight),rest:n(v.rest)||0,tag:(v.tag||'').trim()||c.tag,note:(v.note||'').trim()}); return c; }
@@ -367,6 +399,7 @@ function startApp(profile,keepRoute){
   load(); applyTheme(); buildNav(); $('#gate').classList.remove('on'); $('#gate').innerHTML='';
   lastRoute=''; if(!keepRoute&&location.hash&&location.hash!=='#/heute') location.hash='#/heute'; else render();
   if(profile==='guest'&&!S.settings.onboarded) setTimeout(welcomeSheet,250);
+  setTimeout(updAuto,4000);
 }
 function welcomeSheet(){
   sheet('Willkommen bei PoloLog',`<p style="margin-top:0">Hier planst du dein Krafttraining, dein Wassertraining und deine Turniere. Ein Konto brauchst du nicht, alles bleibt auf deinem Handy.</p>
@@ -528,6 +561,11 @@ const A={
  choosePlan(el){ const e=entry(el.dataset.id), p=planById(el.dataset.p); e.items.push(...itemsFromPlan(p)); e.planId=p.id; if(e.title===TYPES.kraft.label) e.title=p.name; save(); closeSheet(); },
  pickEx(el){ pickSheet(el.dataset.target); },
  bauFor(el){ UI.bau=el.dataset.id; },
+ updSheet(){ updSheet(); },
+ async updCheck(){ updMsg('Suche …'); try{ const o=await updFetch(); if(o.info.build>APP_BUILD){ UI.upd=o; updMsg('Neue Version vom '+fbuild(o.info.build)+' gefunden. Wird installiert …'); await updApply(o); } else updMsg('Du hast die neueste Version ('+fbuild(APP_BUILD)+').'); }catch(e){ updMsg('Nicht möglich: '+(e&&e.message||e)+'. Prüfe das Internet oder wähle eine Datei.',true); } },
+ async updInstall(){ if(UI.upd) await updApply(UI.upd); else updSheet(); },
+ updPick(){ const f=$('#updfile'); if(f) f.click(); },
+ async updReset(){ try{ await updTx('readwrite',st=>st.delete(APP_VARIANT)); }catch(e){} UI.upd=null; toast('Gespeicherte Version entfernt'); location.reload(); },
  // Station -> Übung einrichten -> zum Training hinzufügen
  cfgOpen(el){ const s=STATIONS.find(x=>x.k===el.dataset.k), i=+el.dataset.i, ex=S.exercises.find(x=>x.name===s.ex[i][0]), t=ex&&(ex.mode==='t'||s.ex[i][2]), a=ART.dyn;
   UI.cfg={k:s.k,i,art:'dyn',tag:s.t+' '+(i+1),sets:3,reps:t?null:(s.gew?a.reps:15),time:t?(s.ex[i][2]||30):null,pct:s.gew?a.pct:null,weight:null,rest:s.gew?a.rest:60,note:''}; cfgSheet(); },
@@ -637,6 +675,10 @@ document.addEventListener('change',ev=>{
   const el=ev.target;
   if(el.dataset.bind){ clearTimeout(saveT); save(); if('rr' in el.dataset) render(); }
   if(el.dataset.file) readFiles(el);
+  if(el.id==='updfile'&&el.files[0]) el.files[0].text().then(async html=>{ const info=htmlInfo(html);
+    if(!info||info.variant!==APP_VARIANT) return updMsg('Das ist keine passende PoloLog-Datei (index.html verwenden).',true);
+    if(info.build<=APP_BUILD) return updMsg('Diese Datei ist nicht neuer als die installierte Version.',true);
+    updMsg('Installiere Version vom '+fbuild(info.build)+' …'); await updApply({html,info}); }).catch(e=>updMsg('Datei konnte nicht gelesen werden',true));
   // Gewicht in einer Prozent-Zeile eingetragen und noch kein Maximalgewicht bekannt: daraus hochrechnen
   if(el.dataset.pct&&el.dataset.bind&&el.dataset.bind.endsWith('/w')){ const oi=$('input[data-orm]',el.closest('.ex')), w=num(el.value), r2=oi&&ref(oi.dataset.bind);
     if(r2&&w>0&&!r2[0][r2[1]]){ const o=Math.round((w-(+el.dataset.add||0))/(+el.dataset.pct)*100/2.5)*2.5; if(o>0){ r2[0][r2[1]]=o; save(); syncOrm(oi.dataset.bind,o,el); toast('Maximalgewicht geschätzt: '+fnum(o)+' kg'); } } }

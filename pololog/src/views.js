@@ -413,6 +413,7 @@ stats(){
 mehr(){
   const s=S.settings, b='settings';
   return `<h1>Einstellungen & Daten</h1>
+   <button class="tile pri" style="margin-bottom:6px" data-a="updSheet"><span class="ico" style="color:var(--ink)">${ic('refresh')}</span><span class="grow"><b>App aktualisieren</b><span class="small" style="opacity:.9">Version vom ${fbuild(APP_BUILD)}${UI.upd?' · neue Version bereit':''}</span></span>${ic('right','sm')}</button>
    <div class="sec"><h2>Profil</h2></div>
    <div class="card"><div class="row">${ic(PROFILE==='owner'?'lock':'user')}<div class="grow"><b>${PROFILE==='owner'?OWNER_NAME:(S.settings.name?esc(S.settings.name)+' · eigenes Profil':'Eigenes Profil')}</b><div class="small muted">${PROFILE==='owner'?'Mein Profil, mit Passwort geschützt':'Kein Konto nötig, alle Daten bleiben auf diesem Gerät'}</div></div></div>
      <div class="row wrap" style="margin-top:12px">${TEAM_ONLY?'':`<button class="btn sm" data-a="logout">${ic('logout','sm')}Abmelden / Profil wechseln</button>`}<button class="btn sm" data-a="teamLink">${ic('share','sm')}App-Link fürs Team teilen</button>${PROFILE==='owner'&&!OWNER_LOCK?`<button class="btn sm" data-a="pwSheet">${ic('lock','sm')}Passwort ändern</button><button class="btn sm" data-a="copyLock">Passwort-Code kopieren</button>`:''}</div></div>

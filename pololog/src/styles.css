@@ -385,3 +385,5 @@ details[open]>summary .badge::after{content:"–"}
 .sx .num{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--card);font-weight:700;flex:none}
 .sx img{width:100%;border-radius:var(--r-ctl);margin-top:4px}
 .tagno{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--red);margin-right:.2rem}
+
+.updbar{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:var(--r-card);background:var(--red);color:var(--on-red);font-weight:700;text-align:left}
