@@ -29,7 +29,7 @@ const LIB = {
   'Plyometrie':['Box Jump|r','Squat Jump|r','Countermovement Jump|r','Broad Jump|r','Split Jump|r','Depth Jump|r','Lateral Jump|r','Hurdle Hop|r','Tuck Jump|r','Triple Jump|r'],
   'Medizinball':['MB Chest Pass','MB Overhead Throw','MB Wall Ball','MB Standing Twist','MB Seated Rotation','MB Seated Trunk Rotation','MB Seated Partner Pass (two-handed)','MB Russian Twist','MB Woodchopper','MB Pallof Press','MB Rotational Throw','MB Slam','MB Squat to Twist','MB Lunge & Twist','MB Dynamic Plank|t','MB Hip Thrust','MB Kneeling Press','MB Diagonal Throw'],
   'Swiss Ball':['SB Plank|t','SB Pike|r','SB Mountain Climber|t','SB Push-Up|r','SB Squat|r','SB Bulgarian Split Squat|r','SB Hip Thrust|r','SB Single Leg Deadlift|r','SB Side Plank|t','SB Bird Dog|r','SB Superman|r','SB Single Leg Balance|t','SB Side Bends|r','SB Trunk Rotation|r','SB Balance Pass|r','SB Unilateral Push-Up|r','SB Seated Balance (hold)|t','SB Seated Balance with arm action (paddle motion)|t','SB Trunk Rotation (feet on floor, back on ball)|r'],
-  'TRX Oberkörper':['TRX Shoulder External Rotation|r','TRX Shoulder Internal Rotation|r','TRX Row|r','TRX Push-Up|r','TRX Chest Press|r','TRX T Fly|r','TRX Biceps Curl|r','TRX Triceps Extension|r','TRX Y Raise|r','TRX Face Pull|r'],
+  'TRX Oberkörper':['TRX Shoulder External Rotation|r','TRX Shoulder Internal Rotation|r','TRX Row|r','TRX Push-Up|r','TRX Chest Press|r','TRX T Fly|r','TRX Biceps Curl|r','TRX Triceps Extension|r','TRX Y Raise|r','TRX Face Pull|r','TRX Front Straight-Arm Pulldown|r','TRX Lateral Straight-Arm Pulldown|r'],
   'TRX Unterkörper':['TRX Reverse Lunge|r','TRX Squat|r','TRX Assisted Lunge|r','TRX Split Squat|r','TRX Single-Leg Squat|r','TRX Hamstring Curl|r','TRX Hip Hinge|r','TRX Glute Bridge|r','TRX Lateral Lunge|r'],
   'TRX Core':['TRX Spider|r','TRX Standing Fallout|r','TRX Plank|t','TRX Side Plank|t','TRX Pike|r','TRX Knee Tuck|r','TRX Mountain Climber|t','TRX Body Saw|r','TRX Side Crunch|r','TRX Atomic Push-Up|r']
 };
@@ -63,6 +63,8 @@ const TRX_TIPS={
  'TRX Side Crunch':'Band lang, Füße in den Schlaufen, Liegestütz oder Unterarmstütz. Beide Knie seitlich zu einem Ellbogen ziehen, Seite wechseln, Schultern bleiben parallel zum Boden.',
  'TRX Atomic Push-Up':'Band lang, Füße in den Schlaufen. Ein Liegestütz, dann beide Knie zur Brust ziehen, zurück strecken. Tempo erst steigern, wenn die Hüfte ruhig bleibt.',
  'TRX Spider':'Band lang, Füße in den Schlaufen, Liegestützposition. Ein Knie außen zum gleichseitigen Ellbogen führen, Seiten kontrolliert wechseln, Hüfte nicht aufdrehen.',
+ 'TRX Front Straight-Arm Pulldown':'Band mittel, Blick zum Anker, Arme gestreckt nach vorn und leicht nach oben. Griffe mit fast gestreckten Ellbogen zu den Hüften ziehen, Schultern bleiben unten, langsam zurück. Leichter Widerstand: Körperwinkel anpassen. Auf Rücken und Schulterkern achten.',
+ 'TRX Lateral Straight-Arm Pulldown':'Band mittel, seitlich zum Anker, ein Arm seitlich angehoben. Griff ohne Ellbogenbeugung und ohne Rumpfdrehung zur Hüfte ziehen, langsam zurück, beide Seiten. Auf Rücken und Schulterkern achten.',
  'TRX Standing Fallout':'Band mittel bis lang, Rücken zum Anker, Arme gestreckt vor dem Körper. Mit gestreckten Armen nach vorn lehnen, bis die Arme neben den Ohren sind, Rumpf fest, zurückziehen.'};
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function seedExercises(){
@@ -154,6 +156,32 @@ const DEC_GUIDES=[
   sonstiges:'Pause.'},
  {from:'2026-12-21',to:'2026-12-27',title:'Dezember · Woche 4',en:'December Week 4',
   kraft:'Wird nach deinem Feedback zu den drei Wochen Exzentrik festgelegt.',trx:'',wasser:'',sonstiges:''}];
+// Dezember Woche 2 (7.–13.12.): Kraft exzentrisch 100/90/60 (3× pro Woche), TRX 6 Übungen, Boot
+const D2K='Kraft – Dez Woche 2 · Exzentrisch 100/90/60 (3× diese Woche)', D2T='TRX – Dez Woche 2 (6 Übungen, 10 Wdh.)';
+const D2TT='TRX Dez W2 · 6 Übungen, 5 Serien', B1W2='Boot S1 · 3 × 8 min 20/20', B2W2='Boot S2 · 4 × 8 min bei 70–75 %';
+const D2_RND3=' Runde 3 nur, wenn alles gut läuft.';
+const d2Stations=[
+ ...[1,2,3].flatMap(r=>{ const bl='Push exzentrisch · Runde '+r+' von 3'; return [
+  ['Push-Up',2,null,null,0,'Exzentrisch: 1 Wdh. bei 100 % mit Zusatzgewicht, 6 s ablassen, mit Hilfe nach oben. 30 s Pause. Dann konzentrisch: 1 Wdh. bei 90 %. 30 s Pause, dann Pull-Over. (Maxims Blatt: Push 1)'+(r===3?D2_RND3:''),bl,'wr',[{reps:1,pct:100,rest:30},{reps:1,pct:90,rest:30}]],
+  ['Pull-Over (lying on bench)',1,6,60,420,'6 dynamische Wdh. bei 60 %, falls du frisch genug bist. Danach 7 min Pause. (Maxims Blatt: Push 7)',bl,'wr']]; }),
+ ...[1,2,3].flatMap(r=>{ const bl='Pull exzentrisch · Runde '+r+' von 3'; return [
+  ['Seated Cable Row',1,null,null,0,'Exzentrisch: 1 Wdh. bei 100 %, 6 s nachgeben, mit Hilfe beim Anziehen. 30 s Pause, dann Low Row. (Maxims Blatt: Pull 2)'+(r===3?D2_RND3:''),bl,'wr',[{reps:1,pct:100,rest:30}]],
+  ['Low Row',2,null,null,420,'Satz 1 konzentrisch: 1 Wdh. bei 90 %. 30 s Pause. Satz 2: 6 dynamische Wdh. bei 60 %. Danach 7 min Pause. (Maxims Blatt: Pull 6)',bl,'wr',[{reps:1,pct:90,rest:30},{reps:6,pct:60,rest:0}]]]; }),
+ ...[1,2,3].flatMap(r=>{ const bl='Klimmzüge exzentrisch · Runde '+r+' von 3'; return [
+  ['Pull-Up with added weight',1,1,null,30,'Exzentrisch: 1 Wdh. mit 25–30 kg Zusatzgewicht (95 %), 6 s ablassen. 30 s Pause. (Maxims Blatt: Pull-up 6)'+(r===3?D2_RND3:''),bl,'wr',null,null,25],
+  ['Pull-Up (close grip)',1,1,null,30,'Konzentrisch: 1 Wdh. mit Körpergewicht (90 %). 30 s Pause. (Maxims Blatt: Pull-up 2)',bl,'r'],
+  ['Lat Pulldown',1,6,60,420,'6 dynamische Wdh. mit leichtem Gewicht (60 %). Danach 7 min Pause. (Maxims Blatt: Pull 3)',bl,'wr']]; })];
+const d2Core=[1,2,3].flatMap(r=>{ const bl='Core · Runde '+r+' von 3'; return [
+  ['Cross Leg Raise (alternating)',1,60,null,60,'1 min, dann 1 min Pause. (Maxims Blatt: Core 2)',bl,'t',null,TMR(60,60)],
+  ['Bicycle Crunch',1,60,null,60,'1 min, dann 1 min Pause. (Maxims Blatt: Core 4)',bl,'t',null,TMR(60,60)],
+  ['Crunch',1,60,null,r<3?180:0,'1 min, dann '+(r<3?'3 min Pause, nächste Runde':'weiter mit unterem Rücken')+'. (Maxims Blatt: Core 3)',bl,'t',null,TMR(60,r<3?180:0)]]; });
+const D2T_ITEMS=[
+ ['TRX Spider','Aus der Planke ein Knie zum gleichseitigen Ellbogen, Seiten kontrolliert wechseln','Band lang · Füße in den Schlaufen'],
+ ['TRX Knee Tuck','Beide Knie zur Brust, langsam zurück ohne Hohlkreuz. Kombination: Ball auf den Boden werfen','Band lang · Füße in den Schlaufen'],
+ ['TRX Biceps Curl','Blick zum Anker, Handflächen nach oben, Oberarme ruhig, Griffe zur Stirn','Band mittel · stehend'],
+ ['TRX Triceps Extension','Rücken zum Anker, Hände zur Stirn beugen, dann strecken, Rumpf fest. Kombination: Rugby-Pass über Kopf mit Ball','Band mittel · stehend'],
+ ['TRX Front Straight-Arm Pulldown','Arme gestreckt, Griffe zu den Hüften ziehen, Schultern unten, leichter Widerstand. Auf Rücken und Schulterkern achten','Band mittel · stehend'],
+ ['TRX Lateral Straight-Arm Pulldown','Seitlich zum Anker, Griff ohne Ellbogenbeugung und ohne Rumpfdrehung zur Hüfte, beide Seiten. Auf Rücken und Schulterkern achten','Band mittel · stehend']];
 // Wochen-Feedback nach Maxims Bogen (Quick Session Evaluation)
 const WF=[['strength','Strength Training','Kraft'],['kayak','Kayak','Boot'],['trx','TRX','TRX'],['running','Running','Laufen, Rad, Sonstiges'],['fitness','Overall Fitness','Gesamtform']];
 // Plan-Vorlagen aus Maxims Dokumenten: [Name, Sätze, Wdh/Sek, %1RM, Pause s, Hinweis, Block, modus?]
@@ -198,6 +226,12 @@ const SEED_PLANS = [
   ['MB Seated Trunk Rotation',4,45,null,75,'4 × 45 s mit Medizinball, Pause 1:15','Medizinball','t',null,TMR(45,75)],
   ['SB Trunk Rotation (feet on floor, back on ball)',4,10,null,60,'4 × 10 Bewegungen insgesamt, Pause 1 min','Swiss Ball','r']]},
  {name:D1T, note:'Maxims TRX-Plan vom 30.11.: 6 Serien, 6 Übungen nacheinander, je 10 sehr dynamische Bewegungen, kombiniert mit Technik (Ballwurf, Paddelbewegung). 1 min Pause nach jeder Übung, 5 min Serienpause. Band: Übung 1–2 lang mit Füßen in den Schlaufen, 3–6 mittel im Stand.', items:D1T_ITEMS.map(([n,cue,bl],i,a)=>[n,6,10,null,i===a.length-1?300:60,cue,bl,'r',null,{n:1,work:30,rest:60,rr:300}])},
+ {name:D2K, note:'Ziel: physio-muskuläre Entwicklung (exzentrisch). 3× diese Woche. Je Station: 1 exzentrische Wdh. bei 100 % (6 s ablassen) + 1 Wdh. bei 90 % + 6 dynamische Wdh. bei 60 %, zwischen den Lasten 30 s, danach 7 min Pause. Runde 1–2, Runde 3 nur wenn alles gut läuft. Für die exzentrischen Wiederholungen brauchst du jemanden zur Sicherung! Keine Schulterstabilität. Nach Maxims Blatt vom 07.12. (Session 10).', items:[
+  ...d2Stations, ...d2Core,
+  ['Superman (with dumbbells)',3,30,null,60,'3 × 30 s mit 1 kg in jeder Hand, Pause 1 min. Gewichte von vor dem Kopf zu den Seiten bewegen wie beim Schwimmen. (Maxims Blatt: Lower Back 2)','Unterer Rücken','t',null,TMR(30,60)],
+  ['MB Seated Trunk Rotation',3,60,null,60,'3 × 1 min mit Medizinball, Pause 1 min. (Maxims Blatt: Medizinball 1)','Medizinball','t',null,TMR(60,60)],
+  ['SB Trunk Rotation (feet on floor, back on ball)',3,15,null,60,'3 Sätze à 15 Bewegungen insgesamt, Pause 1 min. (Maxims Blatt: Swiss Ball 3)','Swiss Ball','r']]},
+ {name:D2T, note:'Maxims TRX-Plan vom 07.12.: 5 Serien, 6 Übungen nacheinander, je 10 sehr dynamische Bewegungen, kombiniert mit Technik (Ballwurf, Paddelbewegung). 30 s Pause nach jeder Übung, 4 min Serienpause. Band: Übung 1–2 lang mit Füßen in den Schlaufen, 3–6 mittel im Stand. Übung 5–6: leichter Widerstand, auf Rücken und Schulterkern achten.', items:D2T_ITEMS.map(([n,cue,bl],i,a)=>[n,5,10,null,i===a.length-1?240:30,cue,bl,'r',null,{n:1,work:30,rest:30,rr:240}])},
  {name:N23, note:'Ziel: exzentrische Kraft. 2× diese Woche. Je Station 3 Runden: 1 exzentrische Wdh. bei 90 % (6 s ablassen) + 3 konzentrische Wdh. bei 80 % + 10 dynamische Wdh. bei 40 %, die drei Lasten direkt nacheinander, dann 7 min Pause. Für die exzentrische Wiederholung brauchst du jemanden zur Sicherung! Swiss-Ball-Übung nach Wahl zusätzlich möglich.', items:[
   ...eccStation('Push exzentrisch','Bench Press','Satz 1 exzentrisch: 1 Wdh. bei 90 %, 6 s ablassen, nur mit Sicherung! Satz 2 konzentrisch: 3 Wdh. bei 80 %. Dann direkt Liegestütze. (Maxims Blatt: Push 1)','Push-Up','r',null,'10 dynamische Liegestütze mit Körpergewicht (die 40 %).'),
   ...eccStation('Pull exzentrisch','Seated Cable Row','Satz 1 exzentrisch: 1 Wdh. bei 90 %, 6 s nachgeben, mit Hilfe beim Anziehen. Satz 2 konzentrisch: 3 Wdh. bei 80 %. Dann direkt Low Row. (Maxims Blatt: Pull 2)','Low Row','wr',40,'10 Wdh. dynamisch bei 40 %. (Maxims Blatt: Pull 6)'),
@@ -294,6 +328,9 @@ const seedTimers=()=>[
  {id:uid(),name:D1TT,rounds:6,prep:10,roundRest:300,steps:D1T_ITEMS.map(([n])=>mkStep(n+' · 10 Wdh.',30,60))},
  {id:uid(),name:B1T,rounds:3,prep:10,roundRest:240,steps:Array.from({length:16},(_,i)=>mkStep(i%2?'Locker paddeln · 60–70 % HF':'Schnell · 85 % HFmax',30,0))},
  {id:uid(),name:B2T,rounds:3,prep:10,roundRest:240,steps:[mkStep('Paddeln bei 70 % HF',600,0)]},
+ {id:uid(),name:D2TT,rounds:5,prep:10,roundRest:240,steps:D2T_ITEMS.map(([n])=>mkStep(n+' · 10 Wdh.',30,30))},
+ {id:uid(),name:B1W2,rounds:3,prep:10,roundRest:240,steps:Array.from({length:24},(_,i)=>mkStep(i%2?'Locker paddeln · 60–70 % HF':'Schnell · 85 % HFmax',20,0))},
+ {id:uid(),name:B2W2,rounds:4,prep:10,roundRest:240,steps:[mkStep('Paddeln bei 70–75 % HF',480,0)]},
  {id:uid(),name:W4T,rounds:4,prep:10,roundRest:300,steps:W4_ITEMS.map(([n])=>mkStep(n,60,0))},
  {id:uid(),name:'Core · 4 × 20 s, 5 Serien',rounds:5,prep:10,roundRest:180,steps:['Leg Raise','Cross Leg Raise','Crunch','Bicycle Crunch'].map(n=>mkStep(n,20,0))},
  {id:uid(),name:'Sprints · 10 × 15 s all-out',rounds:10,prep:10,roundRest:105,steps:[mkStep('All-out',15,0)]},
@@ -571,10 +608,10 @@ function freshState(){
   if(PROFILE==='guest') return guestState();
   const exercises = seedExercises();
   const plans = mkPlans(SEED_PLANS,exercises);
-  const st={version:1,seedV:11,
+  const st={version:1,seedV:12,
     settings:{name:'Marvin',trainer:'Maxim',trainerPhone:'',trainerMail:'',lang:'en',theme:'light',goals:SEED_GOALS,restDefault:90},
     exercises, plans, guides:[...SEED_GUIDES,...DEC_GUIDES].map(g=>({id:uid(),...g})), timers:seedTimers(), entries:[], tournaments:seedTournaments(), weekly:{}};
-  seedW2Entry(st); seedPlanEntry(st,N16,N16DAY,'Kraft – Dynamic','kraft',90); seedW4(st); seedD1(st); return st;
+  seedW2Entry(st); seedPlanEntry(st,N16,N16DAY,'Kraft – Dynamic','kraft',90); seedW4(st); seedD1(st); seedD2(st); return st;
 }
 function seedPlanEntry(st,planName,date,title,guideKey,planned){
   const p=st.plans.find(x=>x.name===planName); if(!p||st.entries.some(e=>e.date===date&&e.planId===p.id)) return;
@@ -594,6 +631,15 @@ function seedD1(st){
   seedEntry(st,{type:'wasser',date:'2026-12-04',title:'Boot – Session 2 · 70 % HF',planned:75,plan:[w[1],w[2]].filter(Boolean).join('\n'),tname:B2T});
   seedPlanEntry(st,D1T,'2026-12-04','TRX – Dez Woche 1','trx',75);
   seedPlanEntry(st,D1K,'2026-12-05','Kraft 3/3 · Exzentrisch 95/85/55','kraft',120);
+}
+function seedD2(st){
+  const g=st.guides.find(x=>x.from==='2026-12-07')||{}, w=(g.wasser||'').split('\n');
+  seedPlanEntry(st,D2K,'2026-12-07','Kraft 1/3 · Exzentrisch 100/90/60','kraft',120);
+  seedPlanEntry(st,D2T,'2026-12-08','TRX – Dez Woche 2','trx',75);
+  seedEntry(st,{type:'wasser',date:'2026-12-08',title:'Boot – Session 1 · Aerobe Power',planned:75,plan:[w[0],w[2]].filter(Boolean).join('\n'),tname:B1W2});
+  seedPlanEntry(st,D2K,'2026-12-09','Kraft 2/3 · Exzentrisch 100/90/60','kraft',120);
+  seedEntry(st,{type:'wasser',date:'2026-12-10',title:'Boot – Session 2 · 70–75 % HF',planned:75,plan:[w[1],w[2]].filter(Boolean).join('\n'),tname:B2W2});
+  seedPlanEntry(st,D2K,'2026-12-11','Kraft 3/3 · Exzentrisch 100/90/60','kraft',120);
 }
 function seedW4(st){
   seedPlanEntry(st,N23,'2026-11-24','Kraft – Exzentrisch 1','kraft',110);
@@ -689,6 +735,13 @@ function migrate(){
     S.seedV=10; save();
   }
   if(S.seedV<11){ for(const x of f.exercises) if(!S.exercises.some(e=>e.name===x.name)) S.exercises.push(x); S.seedV=11; save(); }
+  if(S.seedV<12){ // Dezember Woche 2: Kraft 100/90/60, TRX mit Straight-Arm-Pulldowns, Boot-Timer, Trainings der Woche
+    for(const x of f.exercises) if(!S.exercises.some(e=>e.name===x.name)) S.exercises.push(x);
+    for(const g of f.guides) if(g.from>='2026-11-30'&&!S.guides.some(x=>x.from===g.from)) S.guides.push(g);
+    for(const n of [D2T,D2K]){ if(S.plans.some(x=>x.name===n)) continue; const pl=f.plans.find(x=>x.name===n); pl.items.forEach(it=>{ const ex=S.exercises.find(e=>e.name===it.name); if(ex) it.exId=ex.id; }); S.plans.unshift(pl); }
+    for(const n of [B2W2,B1W2,D2TT]) if(!S.timers.some(t=>t.name===n)) S.timers.unshift(f.timers.find(t=>t.name===n));
+    seedD2(S); S.seedV=12; save();
+  }
 }
 let saveWarned=false;
 function save(){
