@@ -1,5 +1,5 @@
 /* ============ PoloLog – Router, Aktionen, Export/Import ============ */
-const NAVMAP={feedback:'heute',training:'saison',plan:'kraft',timer:'kraft',wissen:'kraft',rechner:'kraft',normen:'kraft',inhalte:'kraft',woche:'kraft',station:'kraft',historie:'kraft',turnier:'turniere',spiel:'turniere'};
+const NAVMAP={feedback:'heute',training:'saison',plan:'kraft',timer:'kraft',wissen:'kraft',rechner:'kraft',normen:'kraft',inhalte:'kraft',woche:'kraft',station:'kraft',grundlagen:'heute',historie:'kraft',turnier:'turniere',spiel:'turniere'};
 const NAV=[['heute','Heute','home'],['saison','Saison','calendar'],['kraft','Training','dumbbell'],['turniere','Turniere','trophy'],['stats','Statistik','chart']];
 let lastRoute='';
 function route(){ const p=(location.hash||'#/heute').slice(2).split('/'); return views[p[0]]?p:['heute']; }
@@ -453,7 +453,7 @@ const A={
     S.entries.push(newEntry({type:'kraft',gen:true,date:addDays(c.start,7*w+o),title:`Grundlagenplan · Einheit ${k+1} · Woche ${w+1}`,planned:70,items,plan:`Woche ${w+1} von ${c.weeks}. Pflichtübungen: 3 × 10 mit dem vorgeschlagenen Gewicht${w?' (2,5 kg mehr als letzte Woche)':''}. Schaffst du die Vorgabe zweimal in Folge nicht: Gewicht halten, 3 × 8.`})); });
   save(); toast(c.perWeek*c.weeks+' Einheiten angelegt'); go('#/woche/'+weekStart(c.start)); },
  hideIntro(){ S.settings.hideIntro=true; save(); render(); },
- teamLink(){ const url=location.origin+location.pathname+'?team', text='PoloLog, unser Trainingsplaner mit fertigen Grundlagenplänen fürs Krafttraining. Einfach öffnen, ein Konto brauchst du nicht.';
+ teamLink(){ const url=location.origin+location.pathname+'?team', text='PoloLog, unser Trainingsplaner mit Grundlagenplänen für Kraft, Wasser und TRX, mit Hinweisen zu jeder Übung. Einfach öffnen, ein Konto brauchst du nicht.';
   if(!location.protocol.startsWith('http')) return toast('Der Link funktioniert nur aus der Online-Version der App');
   navigator.share?navigator.share({title:'PoloLog',text,url}).catch(()=>{}):copyText(text+' '+url); },
  gateOwner(){ gateLogin(); }, gateGuest(){ startApp('guest'); }, gateBack(){ gateHome(); },
@@ -593,6 +593,7 @@ const A={
  delPlan(el){ if(planById(el.dataset.id).trainer) return toast('Pläne von Maxim lassen sich nicht löschen'); if(!confirm('Plan löschen?')) return; S.plans=S.plans.filter(p=>p.id!==el.dataset.id); save(); go('#/inhalte'); },
  moveItem(el){ const a=planById(el.dataset.id).items, i=+el.dataset.i, j=i+ +el.dataset.d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; save(); render(); },
  delItem(el){ const a=planById(el.dataset.id).items; if(a[+el.dataset.i].trainer) return toast('Übungen von Maxim lassen sich nicht löschen'); a.splice(+el.dataset.i,1); save(); render(); },
+ waterToday(el){ const w=WATER_BASICS.find(x=>x.k===el.dataset.k); const t=S.timers.find(x=>x.name===w.name); const e=newEntry({type:'wasser',title:w.name.replace(/^Wasser · /,'Wasser – '),plan:waterText(w),...(t?{tname:t.name}:{})}); S.entries.push(e); save(); go('#/training/'+e.id); },
  startPlan(el){ const p=planById(el.dataset.id); const e=newEntry({type:'kraft',title:p.name,items:itemsFromPlan(p),planId:p.id}); S.entries.push(e); save(); go('#/training/'+e.id); },
  sharePlan(el){ const p=planById(el.dataset.id); UI.sharePlanId=p.id; shareSheet('Plan teilen',planText(p)); $('.sheet').insertAdjacentHTML('beforeend',`<button class="btn block" style="margin-top:8px" data-a="planFile">Als Datei exportieren (zum Import in PoloLog)</button>`); },
  planFile(){ const p=planById(UI.sharePlanId); download('Plan_'+slug(p.name)+'.json',JSON.stringify({pololog:'plan',plan:p},null,1)); },
