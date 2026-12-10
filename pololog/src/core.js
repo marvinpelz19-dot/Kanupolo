@@ -69,7 +69,7 @@ const TRX_TIPS={
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function seedExercises(){
   const out=[];
-  for(const cat in LIB) for(const e of LIB[cat]){ const [name,mode]=e.split('|'); out.push({id:'x-'+slug(name),name,cat,mode:mode||'wr',note:TRX_TIPS[name]||'',orm:null}); }
+  for(const cat in LIB) for(const e of LIB[cat]){ const [name,mode]=e.split('|'); out.push({id:'x-'+slug(name),name,cat,mode:mode||'wr',note:TRX_TIPS[name]||HOWTO[name]||'',orm:null}); }
   return out;
 }
 // TRX-Zirkel Woche 2 (9.–15.11.): [Übung, Pause danach s, Hinweis, Block]
@@ -595,6 +595,27 @@ function weekCheck(ws){
   if(!t.some(x=>x[0])) t.unshift([2,'Die Woche sieht gut aus.']);
   return {...c,k:K.length,w:W.length,tips:t};
 }
+/* ---- Grundlagen Wasser (eigene Profile): Ablauf, Hinweise, Timer ---- */
+const WATER_BASICS=[
+ {k:'ga',name:'Wasser · Grundlage locker',sub:'Ausdauer aufbauen · ca. 60 min',
+  text:['Einpaddeln: 10 Minuten ganz locker, dabei Arme und Schultern lockern.','Hauptteil: 3 × 10 Minuten gleichmäßig paddeln, 2 Minuten Pause dazwischen.','Tempo: Du kannst dabei noch in ganzen Sätzen reden (etwa 60 bis 70 % der maximalen Herzfrequenz).','Ausfahren: 5 Minuten locker, danach Schultern dehnen.'],
+  tips:['Lieber zu langsam als zu schnell: Diese Einheit baut die Grundlage für alles andere.','Achte auf den Paddelzug: Blatt vorn ganz eintauchen, aus dem Rumpf drehen, an der Hüfte herausnehmen.','Aufrecht sitzen, die Füße fest an der Fußstütze, die Kraft kommt auch aus den Beinen.'],
+  timer:{rounds:3,prep:10,roundRest:120,steps:[['Gleichmäßig paddeln · Gesprächstempo',600,0]]}},
+ {k:'iv',name:'Wasser · Intervalle 30/30',sub:'Tempo und Ausdauer · ca. 60 min',
+  text:['Einpaddeln: 15 Minuten locker, darin 3 kurze Steigerungen über 10 Sekunden.','Hauptteil: 2 Serien mit je 8 × (30 Sekunden zügig, 30 Sekunden locker). 4 Minuten Pause zwischen den Serien.','Zügig heißt: schnell, aber du hältst das Tempo alle 8 Wiederholungen durch (etwa 85 % HFmax).','Ausfahren: 10 Minuten locker.'],
+  tips:['Die letzte Wiederholung soll genauso schnell sein wie die erste. Wird es deutlich langsamer, war der Start zu schnell.','In der lockeren Phase weiterpaddeln, nicht anhalten.','Der Timer piept beim Wechsel, dann musst du nicht auf die Uhr schauen.'],
+  timer:{rounds:2,prep:10,roundRest:240,steps:Array.from({length:8},()=>[['Zügig · 85 %',30,0],['Locker paddeln',30,0]]).flat()}},
+ {k:'sp',name:'Wasser · Antritt und Sprint',sub:'Schnelligkeit · ca. 50 min',
+  text:['Einpaddeln: 15 Minuten locker, dann 4 Steigerungen.','Hauptteil: 2 Serien mit je 5 Sprints über 10 Sekunden, Start aus dem Stand. Nach jedem Sprint 50 Sekunden locker zurück. 3 Minuten Pause zwischen den Serien.','Jeder Sprint mit voller Kraft, die ersten 3 Schläge kurz und schnell.','Ausfahren: 10 Minuten locker.'],
+  tips:['Nur ausgeruht machen, nicht nach einer harten Krafteinheit.','Antritt: Oberkörper leicht nach vorn, kurze, schnelle Schläge, dann länger werden.','Lieber weniger Sprints, dafür jeden richtig schnell.'],
+  timer:{rounds:2,prep:10,roundRest:180,steps:Array.from({length:5},()=>[['Sprint aus dem Stand · voll',10,0],['Locker zurück',50,0]]).flat()}},
+ {k:'tk',name:'Wasser · Technik und Ball',sub:'Bootsbeherrschung · ca. 60 min',
+  text:['Einpaddeln: 10 Minuten locker.','6 Stationen à 4 Minuten, 1 Minute Pause zum Wechseln: Wenden auf der Stelle (beide Richtungen), Rückwärtspaddeln, Seitwärtsziehen, Passen im Stand, Passen in der Fahrt, Torwurf.','Zum Schluss 10 Minuten Spielformen, z. B. 2 gegen 2 auf ein Tor.','Ausfahren: 5 Minuten locker.'],
+  tips:['Jede Seite gleich oft üben, auch die schwache.','Beim Passen den Ball über dem Kopf führen und mit dem Oberkörper werfen, nicht nur aus dem Arm.','Langsam und sauber beginnen, das Tempo kommt von allein.'],
+  timer:{rounds:1,prep:10,roundRest:0,steps:['Wenden auf der Stelle','Rückwärtspaddeln','Seitwärtsziehen','Passen im Stand','Passen in der Fahrt','Torwurf'].map(n=>[n,240,60])}},
+];
+const waterTimer=w=>({id:uid(),name:w.name,rounds:w.timer.rounds,prep:w.timer.prep,roundRest:w.timer.roundRest,steps:w.timer.steps.map(([l,a,b])=>mkStep(l,a,b))});
+const waterText=w=>w.text.join('\n')+'\n\nTipps:\n'+w.tips.map(t=>'• '+t).join('\n');
 const isBeg=()=>PROFILE==='guest'&&S.settings.mode==='neu';
 // Kraftrechner: Übungen, für die ein Maximalgewicht sinnvoll ist (Name in der Bibliothek, deutsche Bezeichnung)
 const CALC=[['Bankziehen (Langhantel)','Bankziehen, Langhantel'],['Bench Press','Bankdrücken, Langhantel'],['Dumbbell Row','Rudern einarmig (Gewicht einer Hantel)'],['Dumbbell Chest Press','Bankdrücken, Kurzhantel (Gewicht einer Hantel)'],['Pull-Over (lying on bench)','Überzüge'],['Back Squat','Kniebeuge'],['Box Squat','Box-Kniebeuge'],['Forward Lunge','Ausfallschritte (Zusatzgewicht gesamt)']];
@@ -611,12 +632,12 @@ function mkPlans(defs,exercises,trainer){
 }
 function guestState(){
   const exercises=seedExercises();
-  return {version:1,seedV:99,gV:4,
+  return {version:1,seedV:99,gV:5,howV:1,
     settings:{name:'',trainer:'',trainerPhone:'',trainerMail:'',lang:'de',theme:'light',goals:'',restDefault:90},
     exercises, plans:mkPlans(GUEST_PLANS,exercises), guides:[], entries:[], tournaments:[], weekly:{},
     timers:[{id:uid(),name:'Zirkel · 6 Übungen, 40/20, 3 Runden',rounds:3,prep:10,roundRest:120,steps:Array.from({length:6},(_,i)=>mkStep('Übung '+(i+1),40,20))},
       {id:uid(),name:'Jede Minute · 10 Runden',rounds:10,prep:10,roundRest:40,steps:[mkStep('Belastung',20,0)]},
-      {id:uid(),name:'Tabata · 8 × 20/10',rounds:8,prep:10,roundRest:10,steps:[mkStep('Belastung',20,0)]}]};
+      {id:uid(),name:'Tabata · 8 × 20/10',rounds:8,prep:10,roundRest:10,steps:[mkStep('Belastung',20,0)]},...WATER_BASICS.map(waterTimer)]};
 }
 function freshState(){
   if(PROFILE==='guest') return guestState();
@@ -696,6 +717,14 @@ function migrate(){
   if(PROFILE==='guest'&&S.gV<4){ // Zirkel ohne Geräte nachreichen; bestehende Profile bleiben im freien Modus
     for(const pl of f.plans) if(!S.plans.some(x=>x.name===pl.name)){ pl.items.forEach(it=>{ const ex=S.exercises.find(e=>e.name===it.name); if(ex) it.exId=ex.id; }); S.plans.push(pl); }
     if(!S.settings.mode) S.settings.mode='fort'; S.gV=4; save();
+  }
+  if(!S.howV){ // Ausführungshinweise für alle Übungen nachreichen (eigene Notizen bleiben)
+    for(const e of S.exercises) if(!e.note&&(TRX_TIPS[e.name]||HOWTO[e.name])) e.note=TRX_TIPS[e.name]||HOWTO[e.name];
+    S.howV=1; save();
+  }
+  if(PROFILE==='guest'&&S.gV<5){ // Grundlagen Wasser: Timer nachreichen
+    for(const w of WATER_BASICS) if(!S.timers.some(t=>t.name===w.name)) S.timers.push(waterTimer(w));
+    S.gV=5; save();
   }
   if(PROFILE!=='owner') return;
   if((S.seedV||1)<2){ // neuer TRX-Zirkel Woche 2: Plan, Timer und Training für den 13.11.

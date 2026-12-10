@@ -29,6 +29,19 @@ function guideCard(g,open){
    ${rows.map(r=>`<details ${open?'open':''} style="margin-top:10px"><summary><span class="badge t-${r[2]}">${r[1]}</span></summary><div class="small" style="white-space:pre-wrap;margin-top:6px">${esc(g[r[0]])}</div></details>`).join('')}</div>`;
 }
 
+const GRUND=[
+ {k:'kraft',t:'Krafttraining',sub:'Grundlagenplan und Einsteigerpläne',ico:'dumbbell',re:/^(Grundlagenplan|Einsteiger|Muskelaufbau|Explosiv)/,intro:'Ganz neu? Starte mit Ganzkörper A und B im Wechsel. Wer die Übungen kann, nimmt den Grundlagenplan mit zwei oder drei Einheiten pro Woche. Bei jeder Übung findest du unter „Tipps zur Ausführung“, worauf du achten musst.'},
+ {k:'wasser',t:'Wassertraining',sub:'Grundlagen im Boot',ico:'wave',intro:'Vier Einheiten für den Einstieg. Mit „Timer starten“ zählt die App die Intervalle für dich, das Handy dafür wasserdicht verpacken. Pro Woche zwei bis drei Einheiten aufs Wasser, mindestens eine davon locker.'},
+ {k:'trx',t:'TRX',sub:'Zirkel und alle TRX-Übungen',ico:'timer',re:/^TRX/,intro:'Training mit dem Schlingentrainer. Je schräger du stehst, desto schwerer wird es. Starte mit dem Grundlagen-Zirkel und lies vorher die Tipps zu jeder Übung.'},
+ {k:'zuhause',t:'Ohne Geräte',sub:'Rumpf, Schulter, zu Hause',ico:'bolt',re:/^(Core-Zirkel|Ganzkörper · ohne|Ausgleich)/,intro:'Für zu Hause, am Steg oder nach dem Wassertraining. Der Schulter-Ausgleich ist für alle Paddler wichtig, zwei- bis dreimal pro Woche.'},
+];
+const planKind=n=>/^Grundlagenplan/.test(n)?'Grundlagenplan':/^Einsteiger/.test(n)?'Ganz neu im Kraftraum':/^Muskelaufbau/.test(n)?'Muskelaufbau':/^Explosiv/.test(n)?'Explosiv':/^TRX/.test(n)?'TRX':/^Ausgleich/.test(n)?'Schulter und Rumpf':/^Core/.test(n)?'Rumpf, ohne Geräte':'Ohne Geräte';
+const planShort=n=>n.replace(/^Core-Zirkel · (kurz|lang), ohne Geräte/,(m,a)=>'Core-Zirkel '+a).replace(/^Ganzkörper · ohne Geräte$/,'Ganzkörper ohne Geräte').replace(/^[^·]+ · /,'');
+function grundTiles(){
+  const n=c=>c.k==='wasser'?WATER_BASICS.length+' Einheiten':(x=>x+(x===1?' Plan':' Pläne'))(S.plans.filter(p=>c.re.test(p.name)).length);
+  return `<div class="sec"><h2>Grundlagenpläne</h2><a class="small muted" href="#/inhalte" data-a="ktab" data-v="plaene">Alle Pläne</a></div>
+   <div class="plans">${GRUND.map(c=>`<a class="pcard" href="#/grundlagen/${c.k}"><span class="tiny">${esc(c.sub)}</span><b>${esc(c.t)}</b><span class="small muted">${n(c)}</span><span class="pgo">${ic('right','sm')}Öffnen</span></a>`).join('')}</div>`;
+}
 const views = {
 /* ---------- Heute ---------- */
 heute(){
@@ -51,11 +64,11 @@ heute(){
       if(!S.settings.trainer) return '';
       return `<a class="item" style="margin-top:12px;--c:var(--ink)" href="#/feedback/${ws}"><div class="grow"><div class="ttl">Wochen-Feedback${S.settings.trainer?' für '+esc(S.settings.trainer):''}</div><div class="small muted">${n===WF.length?'Ausgefüllt, bereit zum Senden':n?n+' von '+WF.length+' bewertet':'5 Bewertungen von 1 bis 5, als PDF senden'}</div></div>${n===WF.length?`<span class="tick">${ic('check')}</span>`:ic('right')}</a>`; })()}
    ${g?`<div class="sec"><h2>Diese Woche von ${esc(S.settings.trainer)}</h2></div>${guideCard(g)}`:''}
+   ${PROFILE==='guest'?grundTiles():''}
    ${isBeg()?`${S.entries.some(e=>!e.done&&e.date>=t)?'':`<a class="tile pri" style="margin-top:12px" href="#" data-a="obGuide"><span class="ico">${ic('calendar')}</span><span class="grow"><b>Meinen Plan erstellen</b><span class="small muted">Zwei Fragen, dann steht dein Training für die nächsten Wochen</span></span>${ic('right','sm')}</a>`}`
-   :PROFILE==='guest'?`<div class="sec"><h2>Grundlagenpläne</h2><a class="small muted" href="#/inhalte" data-a="ktab" data-v="plaene">Alle ${S.plans.length} Pläne</a></div>
+   :PROFILE==='guest'?`<div class="sec"><h2>Eigene Gewichte</h2></div>
    <a class="tile pri" href="#/rechner"><span class="ico">${ic('chart')}</span><span class="grow"><b>Plan mit deinen Gewichten</b><span class="small muted">Werte eintragen, die App legt dir 4 bis 8 Wochen in den Kalender</span></span>${ic('right','sm')}</a>
    <a class="tile" style="margin-top:8px" href="#/normen"><span class="ico">${ic('trophy')}</span><span class="grow"><b>Norm-Check</b><span class="small muted">Deine Kraftwerte im Vergleich zu den Kadernormen</span></span>${ic('right','sm')}</a>
-   <div class="plans">${S.plans.filter(x=>/^(Grundlagenplan|Einsteiger|Ausgleich)/.test(x.name)).slice(0,6).map(x=>`<a class="pcard" href="#/plan/${x.id}"><span class="tiny">${/^Grundlagenplan/.test(x.name)?'Grundlagenplan':/^Einsteiger/.test(x.name)?'Ganz neu im Kraftraum':'Schulter und Rumpf'}</span><b>${esc(x.name.replace(/^(Grundlagenplan|Einsteiger|Ausgleich) · /,''))}</b><span class="small muted">${x.items.length} Übungen</span><span class="pgo">${ic('play','sm')}Ansehen</span></a>`).join('')}</div>
    ${S.settings.hideIntro?'':`<div class="sec"><h2>Gut zu wissen</h2><button class="small muted" data-a="hideIntro">Ausblenden</button></div>
    <div class="tiles">
     <a class="tile" href="#/woche/${ws}"><span class="ico">${ic('calendar')}</span><span class="grow"><b>Meine Woche</b><span class="small muted">Einheiten ansehen und mit einem Tipp aufs Datum verschieben</span></span>${ic('right','sm')}</a>
@@ -67,6 +80,22 @@ heute(){
     <a class="tile" href="#/kraft"><span class="ico">${ic('gear')}</span><span class="grow"><b>Individuelle Trainingsgestaltung</b><span class="small muted">Eigene Pläne, Kraftrechner, Norm-Check und mehr</span></span>${ic('right','sm')}</a></div>`:''}
    ${S.entries.some(e=>e.date>we&&e.date<=addDays(we,7))?weekBlock(addDays(ws,7),'Nächste Woche'):''}
    ${nt?`<div class="sec"><h2>Nächster Termin</h2><a class="small muted" href="#/turniere">Alle Turniere</a></div>${tournItem(nt)}`:''}`;
+},
+/* ---------- Grundlagen (eigene Profile) ---------- */
+grundlagen(k){
+  const c=GRUND.find(x=>x.k===k); if(!c) return notFound();
+  const head=`<div class="row"><a class="iconbtn" href="#/heute" aria-label="Zurück">${ic('back')}</a><div class="grow"><h1 style="font-size:1.9rem">${esc(c.t)}</h1><div class="small muted">${esc(c.sub)}</div></div></div><p class="small" style="margin:12px 2px">${esc(c.intro)}</p>`;
+  if(k==='wasser') return head+WATER_BASICS.map(w=>{ const t=S.timers.find(x=>x.name===w.name);
+    return `<div class="card" style="margin-top:12px"><div class="tiny" style="color:var(--red);font-weight:600">${esc(w.sub)}</div><h2 style="margin:2px 0 8px;font-family:var(--display);font-size:1.6rem;line-height:1.05">${esc(w.name.replace(/^Wasser · /,''))}</h2>
+     <ol class="small" style="margin:0;padding-left:1.2rem;line-height:1.5">${w.text.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+     <details class="tips"><summary>Tipps zur Ausführung</summary><ul class="small" style="margin:8px 0 0;padding-left:1.2rem;line-height:1.5">${w.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
+     <div class="row wrap" style="margin-top:12px;gap:8px">${t?`<button class="btn pri sm" data-a="runTimer" data-id="${t.id}">${ic('timer','sm')}Timer starten</button>`:''}<button class="btn sm" data-a="waterToday" data-k="${w.k}">${ic('plus','sm')}Als Training eintragen</button></div></div>`; }).join('');
+  const plans=S.plans.filter(p=>c.re.test(p.name));
+  let h=head+`<div class="plans">${plans.map(x=>`<a class="pcard" href="#/plan/${x.id}"><span class="tiny">${esc(planKind(x.name))}</span><b>${esc(planShort(x.name))}</b><span class="small muted">${x.items.length} Übungen</span><span class="pgo">${ic('play','sm')}Ansehen</span></a>`).join('')}</div>`;
+  if(k==='trx'){ const ex=S.exercises.filter(e=>/^TRX/.test(e.cat));
+    h+=`<div class="sec"><h2>Alle TRX-Übungen (${ex.length})</h2></div><p class="small muted" style="margin:-4px 2px 8px">Antippen für die Ausführung. In jeden Plan übernehmen geht über „Übung hinzufügen“.</p>`+
+      ['TRX Oberkörper','TRX Unterkörper','TRX Core'].map(cat=>`<div class="blockhd">${esc(cat.replace('TRX ',''))}</div>`+ex.filter(e=>e.cat===cat).map(e=>`<div class="ex"><b>${esc(e.name)}</b>${exTips(e)}</div>`).join('')).join(''); }
+  return h;
 },
 /* ---------- Stationen ---------- */
 station(k){
@@ -227,7 +256,7 @@ plan(id){
    ${p.items.map((it,i)=>{ const q=`${b}/items/${it.id}`; const hd=it.block&&it.block!==last?`<div class="blockhd">${esc(it.block)}</div>`:''; last=it.block;
      return hd+`<div class="ex"><div class="row"><span class="num">${i+1}</span><b class="grow">${esc(it.name)}</b>
        <button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="-1">${ic('up','sm')}</button><button class="iconbtn sm" data-a="moveItem" data-id="${p.id}" data-i="${i}" data-d="1">${ic('down','sm')}</button>${it.trainer?'':`<button class="iconbtn sm" data-a="delItem" data-id="${p.id}" data-i="${i}" style="color:var(--danger)">${ic('x','sm')}</button>`}</div>
-       ${exImg(it.name)}
+       ${exImg(it.name)}${exTips(exById(it.exId))}
        <div class="planrow"><div><label>Sätze</label>${numinp(q+'/sets',it.sets)}</div>
         ${it.mode==='t'?`<div><label>Sek.</label>${numinp(q+'/time',it.time)}</div>`:`<div><label>Wdh.</label>${numinp(q+'/reps',it.reps)}</div>`}
         ${it.mode==='wr'?`<div><label>kg</label>${numinp(q+'/weight',it.weight)}</div>`:`<div><label>Modus</label><select data-bind="${q}/mode" data-rr>${Object.keys(MODES).map(m=>`<option value="${m}" ${it.mode===m?'selected':''}>${m==='wr'?'kg+Wdh':m==='r'?'Wdh':'Zeit'}</option>`).join('')}</select></div>`}
