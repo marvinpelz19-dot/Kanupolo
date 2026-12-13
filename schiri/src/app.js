@@ -48,7 +48,7 @@ function bar(title,sub,back){
 }
 function render(){
   const v=V.view, app=document.getElementById('app');
-  const html=v==='setup'?vSetup():v==='wiz'?vWiz():v==='saved'?vSaved():v==='manage'?vManage():v==='settings'?vSettings():v==='preview'?vPreview():vHome();
+  const html=v==='setup'?vSetup():v==='wiz'?vWiz():v==='more'?vMore():v==='saved'?vSaved():v==='manage'?vManage():v==='settings'?vSettings():v==='preview'?vPreview():vHome();
   app.innerHTML=html; window.scrollTo(0,0);
   const f=app.querySelector('[autofocus]'); if(f&&!('ontouchstart' in window)) f.focus();
 }
@@ -111,10 +111,43 @@ function vManage(){
 /* ---- Assistent ---- */
 const STEPS=['turnier','datum','spiel','funktion','klasse','sum'];
 function startWiz(e,edit){ W={i:edit?5:0,e:Object.assign({turnier:'',datum:'',spiel:'',funktion:'',klasse:'',bemerkung:''},e||{}),edit:!!edit,back:edit}; go('wiz'); }
-function addNew(prefill){
-  const L=sorted(), last=S.einsaetze[S.einsaetze.length-1];
-  startWiz(prefill||{funktion:last?last.funktion:'',klasse:last?last.klasse:''});
-  if(prefill) W.i=2;
+function addNew(){
+  const last=S.einsaetze[S.einsaetze.length-1];
+  startWiz({funktion:last?last.funktion:'',klasse:last?last.klasse:''});
+}
+/* ---- Weiteres Spiel im selben Turnier: ein Formular, Turnier bleibt stehen ---- */
+let M=null;
+const addDaysIso=(d,n)=>{ const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||''); if(!m) return ''; const x=new Date(+m[1],m[2]-1,+m[3]+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
+function tagBase(turnier,fallback){ const ds=S.einsaetze.filter(x=>x.turnier===turnier&&x.datum).map(x=>x.datum).sort(); return ds[0]||fallback||today(); }
+function startMore(e){ M={turnier:e.turnier,datum:e.datum,funktion:e.funktion,klasse:e.klasse,bemerkung:'',spiel:'',base:tagBase(e.turnier,e.datum)}; V.ret='home'; go('more'); }
+function vMore(){
+  const list=sorted().filter(x=>x.turnier===M.turnier);
+  const tage=[0,1,2,3].map(i=>[i,addDaysIso(M.base,i)]);
+  const isTag=tage.some(([,d])=>d===M.datum);
+  return bar('Weiteres Spiel',M.turnier,'moreback')+`<main><form id="mf" autocomplete="off">
+    <label class="f"><span>Turnier</span><input class="in" name="turnier" value="${esc(M.turnier)}" placeholder="Name des Turniers"></label>
+    <div class="f"><span class="lbl">Turniertag</span><div class="chips" style="margin:6px 0 0">${tage.map(([i,d])=>`<button type="button" class="chip${d===M.datum?' on':''}" data-act="tag:${d}">Tag ${i+1}<br><small>${fdate(d,true).slice(0,9)}</small></button>`).join('')}</div>
+      <input class="in" type="date" name="datum" value="${esc(M.datum)}" style="margin-top:8px"${isTag?'':' autofocus'}></div>
+    <label class="f"><span>Spielnummer</span><input class="in big" name="spiel" value="${esc(M.spiel)}" placeholder="z. B. 28" inputmode="numeric" enterkeyhint="done" autofocus></label>
+    <div class="f"><span class="lbl">Funktion</span><div class="seg5">${FUNKTIONEN.map(([v])=>`<button type="button" class="chip${M.funktion===v?' on':''}" data-act="mfn:${v}">${v}</button>`).join('')}</div></div>
+    <div class="f"><span class="lbl">Spielklasse</span><div class="seg5">${KLASSEN.map(v=>`<button type="button" class="chip${M.klasse===v?' on':''}" data-act="mkl:${v}">${v}</button>`).join('')}</div></div>
+    <label class="f"><span>Bemerkung (freiwillig)</span><input class="in" name="bem" value="${esc(M.bemerkung)}" placeholder="–"></label>
+    <button class="btn block" type="submit">${ic('check')} Speichern</button>
+    <button type="button" class="btn ghost block" data-act="go:home" style="margin-top:10px">Fertig, zur Liste</button></form>
+    ${list.length?`<h2 class="sec h">Bei diesem Turnier <span class="n">${list.length}</span></h2><div class="list">${list.map(e=>`<div class="ent"><span class="bd"><b>${fdate(e.datum,true)} · Spiel ${dash(e.spiel)}</b><span><span class="pill">${esc(fk(e.funktion))}</span><span class="pill">${esc(e.klasse)}</span></span></span></div>`).join('')}</div>`:''}</main>`;
+}
+function readMore(){ const f=document.getElementById('mf'); if(!f) return; M.turnier=str(f.turnier.value); if(f.datum.value) M.datum=f.datum.value; M.spiel=str(f.spiel.value); M.bemerkung=str(f.bem.value); }
+function moreSubmit(){
+  readMore();
+  if(!M.turnier) return toast('Bitte den Namen des Turniers eingeben');
+  if(!/^\d{4}-\d\d-\d\d$/.test(M.datum)) return toast('Bitte ein Datum wählen');
+  if(!M.spiel) return toast('Bitte die Spielnummer eingeben');
+  if(!M.funktion) return toast('Bitte die Funktion wählen');
+  if(!M.klasse) return toast('Bitte die Spielklasse wählen');
+  const dup=S.einsaetze.some(x=>x.turnier===M.turnier&&x.datum===M.datum&&x.spiel===M.spiel);
+  S.einsaetze.push({id:uid(),datum:M.datum,spiel:M.spiel,turnier:M.turnier,funktion:M.funktion,klasse:M.klasse,bemerkung:M.bemerkung}); save();
+  toast('Spiel '+M.spiel+' gespeichert'+(dup?' (die Nummer war schon eingetragen)':'')); M.spiel=''; M.bemerkung=''; render();
+  const i=document.querySelector('#mf [name=spiel]'); if(i) i.focus();
 }
 function vWiz(){
   const e=W.e, k=STEPS[W.i], n=W.i+1;
@@ -238,7 +271,7 @@ async function readImport(file){
 
 /* ---- Navigation & Aktionen ---- */
 function go(v){ V.view=v; V.del=null; V.wipe=false; if(v!=='settings') V.imp=null; render(); }
-document.addEventListener('submit',ev=>{ ev.preventDefault(); if(ev.target.id==='pf') saveProfil(ev.target); if(ev.target.id==='wf') wizSubmit(ev.target); });
+document.addEventListener('submit',ev=>{ ev.preventDefault(); if(ev.target.id==='pf') saveProfil(ev.target); if(ev.target.id==='wf') wizSubmit(ev.target); if(ev.target.id==='mf') moreSubmit(); });
 document.addEventListener('change',ev=>{ if(ev.target.id==='impfile'&&ev.target.files[0]) readImport(ev.target.files[0]); });
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b||b.disabled) return;
@@ -246,7 +279,11 @@ document.addEventListener('click',ev=>{
   switch(cmd){
     case 'go': return go(arg);
     case 'add': V.ret='home'; return addNew();
-    case 'again': { const e=V.lastSaved; V.ret='home'; return addNew({turnier:e.turnier,datum:e.datum,funktion:e.funktion,klasse:e.klasse}); }
+    case 'again': return startMore(V.lastSaved);
+    case 'tag': readMore(); M.datum=arg; return render();
+    case 'mfn': readMore(); M.funktion=arg; return render();
+    case 'mkl': readMore(); M.klasse=arg; return render();
+    case 'moreback': M=null; return go('home');
     case 'edit': { const e=S.einsaetze.find(x=>x.id===arg); if(e){ V.ret=V.view; startWiz(Object.assign({},e),true); } return; }
     case 'askdel': V.del=arg; return render();
     case 'nodel': V.del=null; return render();
